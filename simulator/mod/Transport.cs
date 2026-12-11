@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -12,9 +14,26 @@ namespace SlugReach
     {
         internal sealed class Call
         {
-            public string Line;
+            public Request Request;
+            public Exception ParseError;
             public readonly ManualResetEventSlim Ready = new ManualResetEventSlim();
             public string Response;
+            public long Received, Queued, Taken, Physics, Observe, Encode;
+            public double ParseMs;
+            public bool Profile;
+            public int Collections;
+
+            internal string ProfileJson()
+            {
+                return string.Format(CultureInfo.InvariantCulture,
+                    ",\"profile\":{{\"receive_ms\":{0:F6},\"parse_ms\":{1:F6}," +
+                    "\"queue_ms\":{2:F6},\"main_ms\":{3:F6},\"physics_ms\":{4:F6}," +
+                    "\"observe_ms\":{5:F6},\"encode_ms\":{6:F6},\"gc0_count\":{7}}}}}",
+                    Ms(Queued - Received) - ParseMs, ParseMs, Ms(Taken - Queued), Ms(Encode - Taken),
+                    Ms(Physics), Ms(Observe), Ms(Encoded - Encode), Collections);
+            }
+
+            public long Encoded;
 
             public void Complete(string response)
             {
@@ -32,8 +51,15 @@ namespace SlugReach
         private int disconnects;
         internal int Disconnects => Volatile.Read(ref disconnects);
 
-        internal Transport(int port)
+        private readonly string token;
+        private readonly string ping;
+
+        internal static double Ms(long ticks) => ticks * (1000d / Stopwatch.Frequency);
+
+        internal Transport(int port, string token, string version)
         {
+            this.token = token;
+            ping = WireJson.Encode(new Reply { game_version = version });
             listener = new TcpListener(IPAddress.Loopback, port);
             listener.Start(1);
             thread = new Thread(Run) { IsBackground = true, Name = "SlugReach TCP" };
@@ -59,14 +85,26 @@ namespace SlugReach
                         {
                             while (!stopping)
                             {
-                                string line = ReadLine(reader);
+                                string line = ReadLine(reader, out long received);
                                 if (line == null) break;
-                                var call = new Call { Line = line };
+                                var call = new Call { Received = received };
+                                long parse = Stopwatch.GetTimestamp();
+                                try { call.Request = WireJson.Decode<Request>(line); }
+                                catch (Exception e) { call.ParseError = e; }
+                                call.Queued = Stopwatch.GetTimestamp();
+                                call.ParseMs = Ms(call.Queued - parse);
+                                var request = call.Request;
+                                call.Profile = request?.profile ?? false;
+                                if (request?.schema == 1 && request.token == token && request.op == "ping")
+                                {
+                                    call.Taken = call.Encode = call.Encoded = call.Queued;
+                                    Send(stream, call, ping);
+                                    continue;
+                                }
                                 Interlocked.Exchange(ref slot, call);
                                 while (!stopping && !call.Ready.Wait(100)) { }
                                 if (stopping) break;
-                                var bytes = Encoding.UTF8.GetBytes(call.Response + "\n");
-                                stream.Write(bytes, 0, bytes.Length);
+                                Send(stream, call, call.Response);
                             }
                         }
                     }
@@ -82,16 +120,25 @@ namespace SlugReach
             }
         }
 
-        private static string ReadLine(Stream stream)
+        private static void Send(Stream stream, Call call, string response)
         {
+            string line = call.Profile ? response.Substring(0, response.Length - 1) + call.ProfileJson() : response;
+            var bytes = Encoding.UTF8.GetBytes(line + "\n");
+            stream.Write(bytes, 0, bytes.Length);
+        }
+
+        private static string ReadLine(Stream stream, out long received)
+        {
+            int next = stream.ReadByte();
+            received = Stopwatch.GetTimestamp();
             using (var bytes = new MemoryStream())
             {
                 while (bytes.Length <= MaxRequestBytes)
                 {
-                    int next = stream.ReadByte();
                     if (next == -1) return null;
                     if (next == '\n') return Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length);
                     bytes.WriteByte((byte)next);
+                    next = stream.ReadByte();
                 }
                 throw new IOException("Request too large.");
             }

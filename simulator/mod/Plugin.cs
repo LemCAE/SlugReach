@@ -45,7 +45,8 @@ namespace SlugReach
             version = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "GameVersion.txt")).Trim();
             if (version != "v1.11.8")
                 throw new InvalidOperationException("SlugReach was built for Rain World v1.11.8.");
-            transport = new Transport(int.Parse(Environment.GetEnvironmentVariable("SLUGREACH_PORT") ?? "27844", CultureInfo.InvariantCulture));
+            transport = new Transport(int.Parse(Environment.GetEnvironmentVariable("SLUGREACH_PORT") ??
+                "27844", CultureInfo.InvariantCulture), token, version);
             originalFrameRate = Application.targetFrameRate;
             originalVSync = QualitySettings.vSyncCount;
             Application.runInBackground = true;
@@ -96,7 +97,13 @@ namespace SlugReach
                 pending = transport.Take();
                 if (pending != null)
                 {
-                    try { Dispatch(WireJson.Decode<Request>(pending.Line)); }
+                    pending.Taken = Stopwatch.GetTimestamp();
+                    if (pending.Profile) pending.Collections = GC.CollectionCount(0);
+                    try
+                    {
+                        if (pending.ParseError != null) throw pending.ParseError;
+                        Dispatch(pending.Request);
+                    }
                     catch (Exception e) { Fail(e); }
                 }
             }
@@ -122,6 +129,7 @@ namespace SlugReach
                 throw new ArgumentException("Invalid schema or session token.");
             switch (request.op)
             {
+                case "main_ping": Complete(new Reply { game_version = version }); break;
                 case "status": Complete(Status()); break;
                 case "pause": paused = true; action = Neutral; Complete(Status()); break;
                 case "resume":
@@ -372,8 +380,11 @@ namespace SlugReach
                 if (lab.GamePaused || lab.pauseUpdate || !lab.processActive)
                     throw new InvalidOperationException("Native game is paused or is switching processes.");
                 var before = lab.clock;
+                var profile = pending?.Profile == true ? pending : null;
+                long started = profile == null ? 0 : Stopwatch.GetTimestamp();
                 thrown = throwMode = null;
                 lab.Update();
+                if (profile != null) profile.Physics += Stopwatch.GetTimestamp() - started;
                 if (unchecked(lab.clock - before) != 1)
                     throw new InvalidOperationException("Game clock did not advance exactly once.");
                 tick++;
@@ -457,6 +468,15 @@ namespace SlugReach
 
         private Observation Observe()
         {
+            var profile = pending?.Profile == true ? pending : null;
+            long started = profile == null ? 0 : Stopwatch.GetTimestamp();
+            var observation = BuildObservation();
+            if (profile != null) profile.Observe += Stopwatch.GetTimestamp() - started;
+            return observation;
+        }
+
+        private Observation BuildObservation()
+        {
             Player cat = Cat;
             if (cat == null) return null;
             Room room = cat.room;
@@ -506,7 +526,14 @@ namespace SlugReach
         private void Complete(Reply reply)
         {
             var call = pending;
-            if (call != null) call.Complete(WireJson.Encode(reply));
+            if (call != null)
+            {
+                call.Encode = Stopwatch.GetTimestamp();
+                var response = WireJson.Encode(reply);
+                call.Encoded = Stopwatch.GetTimestamp();
+                if (call.Profile) call.Collections = GC.CollectionCount(0) - call.Collections;
+                call.Complete(response);
+            }
             pending = null;
             operation = null;
             frames = null;

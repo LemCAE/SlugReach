@@ -18,7 +18,7 @@ namespace SlugReach
     public sealed class Request
     {
         [DataMember] public int schema, ticks, seed, spawn_x, spawn_y;
-        [DataMember] public bool custom_spawn, trace;
+        [DataMember] public bool custom_spawn, trace, profile;
         [DataMember] public string token, op, mode, room, character;
         [DataMember] public string[] items;
         [DataMember] public Control action;

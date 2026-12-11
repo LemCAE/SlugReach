@@ -6,7 +6,7 @@ from datetime import datetime
 
 
 class Live:
-    def __init__(self, directory):
+    def __init__(self, directory, *, heartbeat_s=12):
         self.directory = directory
         self.start = self.last = time.monotonic()
         self.stage = "START"
@@ -16,6 +16,7 @@ class Live:
         self.log = (directory / "train.log").open("a", encoding="utf-8", buffering=1)
         self.metrics = (directory / "metrics.jsonl").open("a", encoding="utf-8", buffering=1)
         self.writer = None
+        self.heartbeat_s = heartbeat_s
         self.thread = threading.Thread(target=self.heartbeat, daemon=True)
         self.thread.start()
 
@@ -50,9 +51,9 @@ class Live:
     def heartbeat(self):
         while not self.stop.wait(1):
             delay = time.monotonic()-self.last
-            if delay >= 12:
+            if delay >= self.heartbeat_s:
                 self.emit("HEARTBEAT", f"{self.operation}; last progress {delay:.0f}s ago")
-                self.stop.wait(11)
+                self.stop.wait(self.heartbeat_s - 1)
 
     def close(self):
         self.stop.set()

@@ -1,6 +1,7 @@
 """Synchronous, local Rain World experiment interface."""
 import json
 import socket
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -35,14 +36,29 @@ class RainWorldEnvironment:
 
     def _request(self, op, **payload):
         message = {"schema": 1, "token": self._token, "op": op, **payload}
+        profile = payload.get("profile", False)
+        stamp = time.perf_counter_ns
         try:
-            self._socket.sendall(json.dumps(message, allow_nan=False).encode() + b"\n")
+            start = stamp() if profile else 0
+            encoded = json.dumps(message, allow_nan=False).encode() + b"\n"
+            packed = stamp() if profile else 0
+            self._socket.sendall(encoded)
+            sent = stamp() if profile else 0
             raw = self._reader.readline(MAX_REPLY + 1)
+            received = stamp() if profile else 0
             if not raw.endswith(b"\n") or len(raw) > MAX_REPLY:
                 raise ValueError("Connection closed or oversized reply.")
             result = json.loads(raw)
             if result["schema"] != 1:
                 raise ValueError("Unsupported SlugReach protocol.")
+            if profile and "profile" in result:
+                result["profile"].update(
+                    python_encode_ms=(packed-start)/1e6,
+                    python_send_ms=(sent-packed)/1e6,
+                    python_wait_ms=(received-sent)/1e6,
+                    python_decode_ms=(stamp()-received)/1e6,
+                    request_bytes=len(encoded), reply_bytes=len(raw),
+                )
         except (OSError, ValueError, KeyError, TypeError) as exc:
             self.close()
             raise BridgeError(f"{op}: {exc}. Reconnect and reset before retrying.") from exc
