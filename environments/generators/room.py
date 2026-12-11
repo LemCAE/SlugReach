@@ -27,7 +27,8 @@ def _png():
 
 def generate(directory, name, kind, *, length=64, start=8, gap=5, rise=2,
              pole_height=12, spacing=5, shaft_width=6, shaft_height=20,
-             platform_width=4, gravity=None, arrangement="alternating", feature_x=None):
+             platform_width=4, gravity=None, arrangement="alternating", feature_x=None,
+             features=()):
     if not NAME.fullmatch(name) or kind not in SUPPORTED_KINDS:
         raise ValueError("Expected LAB_ room name and a supported layout.")
     if not 32 <= length <= 70 or not 2 <= start < length - 2:
@@ -48,6 +49,20 @@ def generate(directory, name, kind, *, length=64, start=8, gap=5, rise=2,
     solid(length - 1, 0, length, height)
     solid(0, height - 1, length, height)
     solid(1, 1, length - 1, 4)
+    if features and kind != "flat":
+        raise ValueError("Feature sequences use a flat base.")
+    previous_end = 1
+    for kind_at_x, x, width, height_at_x in features:
+        if not 4 <= x < x + width <= length - 4 or x <= previous_end:
+            raise ValueError("Features must be ordered with at least one ground tile between them.")
+        if kind_at_x == "bump" and 1 <= height_at_x <= 3:
+            solid(x, 4, x + width, 4 + height_at_x)
+        elif kind_at_x == "gap" and height_at_x == 0:
+            for column in tiles[x:x + width]:
+                column[1:4] = ["0"] * 3
+        else:
+            raise ValueError("Expected a bump of height 1–3 or a shallow, level gap.")
+        previous_end = x + width
     edge = length // 2 if feature_x is None else feature_x
     if kind in ("gap", "bump") and not 4 <= edge < length - 4:
         raise ValueError("Feature must be inside the room.")

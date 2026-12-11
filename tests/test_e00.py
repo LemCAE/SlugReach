@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from pathlib import Path
 
 try:
     import gymnasium
@@ -12,6 +13,7 @@ import numpy as np
 
 from experiments.e00.environment import ACTIONS, Environment, GAMMA, NEUTRAL, potential
 from experiments.e00.tasks import BUDGET, build
+from experiments.e00b.cases import DiagnosticEnvironment, build as diagnostic_cases, opening_differences
 
 
 TASK = dict(id="fixture", course="T01", room="LAB_FIXTURE", seed=1, spawn=(4, 4),
@@ -103,3 +105,35 @@ class E00Contract(unittest.TestCase):
             groups = {key: {task["room"] for task in cases} for key, cases in split.items()}
             self.assertEqual(sum(map(len, groups.values())), len(set.union(*groups.values())))
             self.assertEqual(len(split["test"]), 144)
+
+    def test_diagnostic_handoff_keeps_native_history_and_full_budget(self):
+        self.bridge.pairs = ((4.6, True), (4.7, True))
+        env = DiagnosticEnvironment(self.bridge)
+        move = ACTIONS.index(dict(x=1, y=0, jump=False))
+        obs, _ = env.reset(options={"task": TASK | dict(prefix=[NEUTRAL, move])})
+        self.assertEqual([frame["tick"] for frame in env.prefix_frames], [1, 2, 3, 4])
+        self.assertEqual(int(np.argmax(obs["body"][-18:])), move)
+        for _ in range(BUDGET["T01"] // 2):
+            _, _, terminated, truncated, info = env.step(NEUTRAL)
+        self.assertEqual((terminated, truncated, info["tick"]), (False, True, 204))
+
+    def test_mixed_diagnostic_room_has_gap_and_obstacle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cases = diagnostic_cases(directory)
+            self.assertEqual(len(cases), 38)
+            mixed = next(task for task in cases if task["group"] == "mixed")
+            tiles = (Path(directory) / (mixed["room"] + ".txt")).read_text().splitlines()[11].split("|")
+            solid, opening = mixed["geometry"]["features"]
+            self.assertEqual(tiles[solid[1]*38 + 37 - 4], "1")
+            self.assertEqual(tiles[opening[1]*38 + 37 - 3], "0")
+            self.assertEqual(tiles[(opening[1]+opening[2])*38 + 37 - 3], "1")
+
+    def test_diagnostic_opening_allows_only_a_constant_clock_origin_shift(self):
+        prefix = [state(1, 4.5), state(2, 4.5)]
+        reference = {"initial": prefix[-1], "prefix_frames": prefix}
+        shifted = [frame | {"game_clock": frame["game_clock"]+1} for frame in prefix]
+        self.assertEqual(opening_differences(shifted[-1], shifted, reference), ([], 1))
+        shifted[0] = shifted[0] | {"game_clock": 21}
+        self.assertEqual(opening_differences(shifted[-1], shifted, reference), (["prefix_frames"], 1))
+        moved = state(2, 4.6)
+        self.assertEqual(opening_differences(moved, prefix, reference), (["chunks"], 0))

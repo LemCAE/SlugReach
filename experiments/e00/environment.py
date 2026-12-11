@@ -113,6 +113,7 @@ class Environment(gym.Env):
         if task["room"] not in self.cache:
             self.cache[task["room"]] = decode(self.bridge.terrain())
         self.grid, self.terrain_hash = self.cache[task["room"]]
+        self.start_tick = 0
         self.stable = 0
         self.done = False
         self.phi = potential(center(self.state), task["target"])
@@ -148,7 +149,7 @@ class Environment(gym.Env):
         if reply["termination"] != "tick_limit" or ticks != K or self.state["dead"]:
             raise RuntimeError(f"Unexpected arena outcome in safe E00 room: {reply['termination']}")
         success = success_tick is not None
-        timeout = not success and self.state["tick"] >= BUDGET[self.task["course"]]
+        timeout = not success and self.state["tick"] - self.start_tick >= BUDGET[self.task["course"]]
         self.done = success or timeout
         phi = 0 if success else potential(center(self.state), self.task["target"])
         raw = float(success)
