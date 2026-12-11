@@ -52,4 +52,5 @@ with RainWorldEnvironment() as env:
 - [架构与后续接口](docs/architecture.md)
 - [候选项目与许可证](docs/references.md)
 - [Phase 1 验收报告](docs/phase1_report.md)
+- [Phase 2 E00 训练、评估与实机回放](docs/phase2_e00_report.md)
 - [实机数据样例](datasets/examples/README.md)
