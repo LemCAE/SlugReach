@@ -1,0 +1,528 @@
+{
+  "game_version": "v1.11.8",
+  "logical_cpus": 24,
+  "timestamp_utc": "2026-12-11T13:53:24.368704+00:00",
+  "throughput_trace": false,
+  "rooms": {
+    "LAB_FLAT_01": {
+      "reset_ms": 246.0365,
+      "room_load_ms": 110.5674,
+      "width": 64,
+      "height": 38,
+      "gravity": 1,
+      "clock_at_reset": 4
+    },
+    "LAB_GAP_01": {
+      "reset_ms": 142.9211,
+      "room_load_ms": 103.2957,
+      "width": 64,
+      "height": 38,
+      "gravity": 1,
+      "clock_at_reset": 4
+    },
+    "LAB_POLES_01": {
+      "reset_ms": 145.3015,
+      "room_load_ms": 106.9976,
+      "width": 64,
+      "height": 38,
+      "gravity": 1,
+      "clock_at_reset": 4
+    },
+    "LAB_SHAFT_01": {
+      "reset_ms": 153.4483,
+      "room_load_ms": 113.4948,
+      "width": 64,
+      "height": 38,
+      "gravity": 1,
+      "clock_at_reset": 4
+    },
+    "LAB_STAIRS_01": {
+      "reset_ms": 142.3675,
+      "room_load_ms": 103.1659,
+      "width": 64,
+      "height": 38,
+      "gravity": 1,
+      "clock_at_reset": 4
+    },
+    "LAB_GRAVITY_01": {
+      "reset_ms": 144.9684,
+      "room_load_ms": 105.9047,
+      "width": 64,
+      "height": 38,
+      "gravity": 0.45,
+      "clock_at_reset": 4
+    }
+  },
+  "consistency": {
+    "debug": {
+      "ticks": 121,
+      "reset_ms": 141.073,
+      "room_load_ms": 101.7515,
+      "start_x": 177.019714,
+      "end_x": 381.044373,
+      "peak_y": 126.374672,
+      "jump_pressed_ticks": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "throws": [
+        [
+          71,
+          "Spear"
+        ]
+      ],
+      "events": [
+        {
+          "room": "LAB_FLAT_01",
+          "tick": 71,
+          "type": "thrown",
+          "value": "Spear"
+        }
+      ],
+      "exact_physics_matches": 122,
+      "max_abs_position_delta": 0.0,
+      "max_abs_velocity_delta": 0.0,
+      "jump_rise_units": 37.374672000000004
+    },
+    "fast": {
+      "ticks": 121,
+      "reset_ms": 197.672,
+      "room_load_ms": 105.7891,
+      "start_x": 177.019714,
+      "end_x": 381.044373,
+      "peak_y": 126.374672,
+      "jump_pressed_ticks": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "throws": [
+        [
+          71,
+          "Spear"
+        ]
+      ],
+      "events": [
+        {
+          "room": "LAB_FLAT_01",
+          "tick": 71,
+          "type": "thrown",
+          "value": "Spear"
+        }
+      ],
+      "exact_physics_matches": 122,
+      "max_abs_position_delta": 0.0,
+      "max_abs_velocity_delta": 0.0,
+      "jump_rise_units": 37.374672000000004
+    },
+    "training": {
+      "ticks": 121,
+      "reset_ms": 143.2322,
+      "room_load_ms": 103.5777,
+      "start_x": 177.019714,
+      "end_x": 381.044373,
+      "peak_y": 126.374672,
+      "jump_pressed_ticks": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "throws": [
+        [
+          71,
+          "Spear"
+        ]
+      ],
+      "events": [
+        {
+          "room": "LAB_FLAT_01",
+          "tick": 71,
+          "type": "thrown",
+          "value": "Spear"
+        }
+      ],
+      "exact_physics_matches": 122,
+      "max_abs_position_delta": 0.0,
+      "max_abs_velocity_delta": 0.0,
+      "jump_rise_units": 37.374672000000004
+    },
+    "debug_repeat": {
+      "ticks": 121,
+      "reset_ms": 148.6382,
+      "room_load_ms": 106.2929,
+      "start_x": 177.019714,
+      "end_x": 381.044373,
+      "peak_y": 126.374672,
+      "jump_pressed_ticks": [
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "throws": [
+        [
+          71,
+          "Spear"
+        ]
+      ],
+      "events": [
+        {
+          "room": "LAB_FLAT_01",
+          "tick": 71,
+          "type": "thrown",
+          "value": "Spear"
+        }
+      ],
+      "exact_physics_matches": 122,
+      "max_abs_position_delta": 0.0,
+      "max_abs_velocity_delta": 0.0,
+      "jump_rise_units": 37.374672000000004
+    }
+  },
+  "additional_controls": {
+    "characters": {
+      "Survivor": {
+        "character": "White",
+        "run_speed_factor": 1,
+        "pole_climb_factor": 1,
+        "throwing_skill": 1
+      },
+      "Monk": {
+        "character": "Yellow",
+        "run_speed_factor": 1,
+        "pole_climb_factor": 1,
+        "throwing_skill": 0
+      },
+      "Hunter": {
+        "character": "Red",
+        "run_speed_factor": 1.2,
+        "pole_climb_factor": 1.25,
+        "throwing_skill": 2
+      }
+    },
+    "down_ticks_before_grab": 8,
+    "grab_ticks": 6,
+    "held_before_grab": [
+      "Rock",
+      ""
+    ],
+    "held_after_grab": [
+      "",
+      ""
+    ],
+    "resume_tick_delta": 832,
+    "max_traced_batch": 4096,
+    "untraced_throw_events": [
+      {
+        "room": "LAB_FLAT_01",
+        "tick": 51,
+        "type": "thrown",
+        "value": "Rock"
+      }
+    ]
+  },
+  "terrain_consistency": {
+    "LAB_GAP_01": {
+      "debug": {
+        "ticks": 70,
+        "reset_ms": 194.1132,
+        "room_load_ms": 114.9848,
+        "start_x": 517.019348,
+        "end_x": 687.847,
+        "peak_y": 108.880768,
+        "jump_pressed_ticks": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 71,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0
+      },
+      "fast": {
+        "ticks": 70,
+        "reset_ms": 198.7599,
+        "room_load_ms": 107.1754,
+        "start_x": 517.019348,
+        "end_x": 687.847,
+        "peak_y": 108.880768,
+        "jump_pressed_ticks": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 71,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0
+      },
+      "training": {
+        "ticks": 70,
+        "reset_ms": 146.9925,
+        "room_load_ms": 107.9239,
+        "start_x": 517.019348,
+        "end_x": 687.847,
+        "peak_y": 108.880768,
+        "jump_pressed_ticks": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46
+        ],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 71,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0
+      }
+    },
+    "LAB_POLES_01": {
+      "debug": {
+        "ticks": 52,
+        "reset_ms": 150.7932,
+        "room_load_ms": 108.1235,
+        "start_x": 437.019379,
+        "end_x": 435.005249,
+        "peak_y": 189.9067,
+        "jump_pressed_ticks": [],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 53,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0,
+        "climbing_ticks": 52
+      },
+      "fast": {
+        "ticks": 52,
+        "reset_ms": 203.9713,
+        "room_load_ms": 111.6352,
+        "start_x": 437.019379,
+        "end_x": 435.005249,
+        "peak_y": 189.9067,
+        "jump_pressed_ticks": [],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 53,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0,
+        "climbing_ticks": 52
+      },
+      "training": {
+        "ticks": 52,
+        "reset_ms": 143.8047,
+        "room_load_ms": 104.8028,
+        "start_x": 437.019379,
+        "end_x": 435.005249,
+        "peak_y": 189.9067,
+        "jump_pressed_ticks": [],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 53,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0,
+        "climbing_ticks": 52
+      }
+    },
+    "LAB_GRAVITY_01": {
+      "debug": {
+        "ticks": 70,
+        "reset_ms": 161.3497,
+        "room_load_ms": 115.825,
+        "start_x": 177.019714,
+        "end_x": 280.041351,
+        "peak_y": 141.618027,
+        "jump_pressed_ticks": [
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54
+        ],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 71,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0
+      },
+      "fast": {
+        "ticks": 70,
+        "reset_ms": 180.9739,
+        "room_load_ms": 107.5444,
+        "start_x": 177.019714,
+        "end_x": 280.041351,
+        "peak_y": 141.618027,
+        "jump_pressed_ticks": [
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54
+        ],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 71,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0
+      },
+      "training": {
+        "ticks": 70,
+        "reset_ms": 145.5605,
+        "room_load_ms": 104.679,
+        "start_x": 177.019714,
+        "end_x": 280.041351,
+        "peak_y": 141.618027,
+        "jump_pressed_ticks": [
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54
+        ],
+        "throws": [],
+        "events": [],
+        "exact_physics_matches": 71,
+        "max_abs_position_delta": 0.0,
+        "max_abs_velocity_delta": 0.0
+      }
+    }
+  },
+  "status_round_trip_ms": {
+    "median": 16.697549999662442,
+    "p95": 17.444000000614324
+  },
+  "throughput": {
+    "debug": {
+      "elapsed_s": 9.983641099999659,
+      "ticks": 400,
+      "ticks_per_s": 40.06554282084656,
+      "unity_frames_per_s": 59.99815037421773,
+      "graf_update_calls_per_s": 59.99815037421773,
+      "unity_render_frames_per_s": 59.99815037421773,
+      "process_cpu_pct_of_one_logical_core": 25.66698836960483,
+      "process_working_set_mib_end": 990.73828125,
+      "process_private_mib_end": 1284.27734375,
+      "gpu_adapter_util_pct_median": 11.0,
+      "gpu_adapter_memory_mib_median": 1450.5,
+      "gpu_samples": 16,
+      "process_gpu_3d_pct_median": 0.0,
+      "process_gpu_dedicated_mib_median": 224.4765625,
+      "process_gpu_samples": 6
+    },
+    "fast": {
+      "elapsed_s": 8.073162700005923,
+      "ticks": 11264,
+      "ticks_per_s": 1395.2400587680136,
+      "unity_frames_per_s": 59.951721275188085,
+      "graf_update_calls_per_s": 14.987930318797021,
+      "unity_render_frames_per_s": 14.987930318797021,
+      "process_cpu_pct_of_one_logical_core": 25.354066009328637,
+      "process_working_set_mib_end": 992.11328125,
+      "process_private_mib_end": 1283.72265625,
+      "gpu_adapter_util_pct_median": 7,
+      "gpu_adapter_memory_mib_median": 1365,
+      "gpu_samples": 13,
+      "process_gpu_3d_pct_median": 0,
+      "process_gpu_dedicated_mib_median": 225.98046875,
+      "process_gpu_samples": 5
+    },
+    "training": {
+      "elapsed_s": 8.00523119999707,
+      "ticks": 23040,
+      "ticks_per_s": 2878.1179986417424,
+      "unity_frames_per_s": 44.970593728777224,
+      "graf_update_calls_per_s": 0.0,
+      "unity_render_frames_per_s": 1.4990197909592409,
+      "process_cpu_pct_of_one_logical_core": 52.11435992006736,
+      "process_working_set_mib_end": 1365.375,
+      "process_private_mib_end": 1722.91015625,
+      "gpu_adapter_util_pct_median": 9,
+      "gpu_adapter_memory_mib_median": 1472,
+      "gpu_samples": 13,
+      "process_gpu_3d_pct_median": 0.0,
+      "process_gpu_dedicated_mib_median": 262.578125,
+      "process_gpu_samples": 6
+    }
+  }
+}

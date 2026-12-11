@@ -1,0 +1,462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SlugReach trial v1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "protocol": {
+      "const": 1
+    },
+    "sampling": {
+      "const": "each_physics_tick"
+    },
+    "game_version": {
+      "type": "string"
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "room": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "debug",
+            "fast",
+            "training"
+          ]
+        },
+        "character": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "spawn": {
+          "oneOf": [
+            {
+              "const": "start"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "spear",
+              "rock"
+            ]
+          },
+          "maxItems": 2
+        },
+        "terrain_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "room",
+        "mode",
+        "character",
+        "seed",
+        "spawn",
+        "items",
+        "terrain_id"
+      ]
+    },
+    "initial": {
+      "$ref": "#/$defs/observation"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/action"
+          },
+          "ticks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096
+          }
+        },
+        "required": [
+          "action",
+          "ticks"
+        ]
+      }
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/observation"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "room_changed",
+              "shortcut_enter",
+              "shortcut_exit",
+              "thrown",
+              "death",
+              "player_missing",
+              "session_ended"
+            ]
+          },
+          "room": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "tick",
+          "type",
+          "room",
+          "value"
+        ]
+      }
+    },
+    "termination": {
+      "enum": [
+        "sequence_complete",
+        "death",
+        "player_missing",
+        "session_ended"
+      ]
+    },
+    "target": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "room": {
+              "type": "string"
+            },
+            "event": {
+              "enum": [
+                "shortcut_enter",
+                "shortcut_exit",
+                "room_changed",
+                "thrown",
+                "dead"
+              ]
+            },
+            "tile": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "target_triggered": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "protocol",
+    "sampling",
+    "game_version",
+    "environment",
+    "initial",
+    "commands",
+    "frames",
+    "events",
+    "termination",
+    "target",
+    "target_triggered"
+  ],
+  "$defs": {
+    "action": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        },
+        "y": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        },
+        "jump": {
+          "type": "boolean"
+        },
+        "grab": {
+          "type": "boolean"
+        },
+        "throw_item": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "jump",
+        "grab",
+        "throw_item"
+      ],
+      "additionalProperties": false
+    },
+    "observation": {
+      "type": "object",
+      "properties": {
+        "tick": {
+          "type": "integer"
+        },
+        "game_clock": {
+          "type": "integer"
+        },
+        "facing": {
+          "type": "integer"
+        },
+        "can_jump": {
+          "type": "integer"
+        },
+        "can_wall_jump": {
+          "type": "integer"
+        },
+        "want_to_jump": {
+          "type": "integer"
+        },
+        "charge": {
+          "type": "integer"
+        },
+        "wall_slide": {
+          "type": "integer"
+        },
+        "stun": {
+          "type": "integer"
+        },
+        "throwing_skill": {
+          "type": "integer"
+        },
+        "gravity": {
+          "type": "number"
+        },
+        "jump_boost": {
+          "type": "number"
+        },
+        "water_level": {
+          "type": "number"
+        },
+        "run_speed_factor": {
+          "type": "number"
+        },
+        "pole_climb_factor": {
+          "type": "number"
+        },
+        "room": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "throw_mode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "thrown": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "character": {
+          "type": "string"
+        },
+        "body_mode": {
+          "type": "string"
+        },
+        "animation": {
+          "type": "string"
+        },
+        "dead": {
+          "type": "boolean"
+        },
+        "shortcut": {
+          "type": "boolean"
+        },
+        "shortcut_enter": {
+          "type": "boolean"
+        },
+        "shortcut_exit": {
+          "type": "boolean"
+        },
+        "room_changed": {
+          "type": "boolean"
+        },
+        "has_water": {
+          "type": "boolean"
+        },
+        "malnourished": {
+          "type": "boolean"
+        },
+        "input": {
+          "$ref": "#/$defs/action"
+        },
+        "requested": {
+          "$ref": "#/$defs/action"
+        },
+        "chunks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "velocity": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "contact_x": {
+                "enum": [
+                  -1,
+                  0,
+                  1
+                ]
+              },
+              "contact_y": {
+                "enum": [
+                  -1,
+                  0,
+                  1
+                ]
+              }
+            },
+            "required": [
+              "position",
+              "velocity",
+              "contact_x",
+              "contact_y"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "tick",
+        "game_clock",
+        "facing",
+        "can_jump",
+        "can_wall_jump",
+        "want_to_jump",
+        "charge",
+        "wall_slide",
+        "stun",
+        "throwing_skill",
+        "gravity",
+        "jump_boost",
+        "water_level",
+        "run_speed_factor",
+        "pole_climb_factor",
+        "room",
+        "throw_mode",
+        "thrown",
+        "character",
+        "body_mode",
+        "animation",
+        "dead",
+        "shortcut",
+        "shortcut_enter",
+        "shortcut_exit",
+        "room_changed",
+        "has_water",
+        "malnourished",
+        "input",
+        "requested",
+        "chunks",
+        "held"
+      ]
+    }
+  }
+}

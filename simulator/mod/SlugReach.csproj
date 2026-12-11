@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ManagedDir>$(RainWorldDir)/RainWorld_Data/Managed</ManagedDir>
+  </PropertyGroup>
+  <Target Name="CheckGame" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(ManagedDir)/Assembly-CSharp.dll')" Text="Pass -p:RainWorldDir with the path to the local game installation." />
+  </Target>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(ManagedDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(ManagedDir)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(ManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.JSONSerializeModule" HintPath="$(ManagedDir)/UnityEngine.JSONSerializeModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(ManagedDir)/UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="BepInEx" HintPath="$(RainWorldDir)/BepInEx/core/BepInEx.dll" Private="false" />
+    <Reference Include="HOOKS-Assembly-CSharp" HintPath="$(RainWorldDir)/BepInEx/plugins/HOOKS-Assembly-CSharp.dll" Private="false" />
+  </ItemGroup>
+</Project>

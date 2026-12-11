@@ -1,0 +1,31 @@
+{
+  "trials": [
+    {
+      "room": "LAB_FLAT_01",
+      "mode": "debug",
+      "seed": 42,
+      "items": ["spear", "rock"],
+      "target": {"event": "thrown"},
+      "commands": [
+        {"ticks": 50},
+        {"ticks": 8, "action": {"x": 1, "jump": true}},
+        {"ticks": 12, "action": {"x": 1}},
+        {"ticks": 4, "action": {"x": 1, "throw": true}},
+        {"ticks": 35, "action": {"x": 1}},
+        {"ticks": 12}
+      ]
+    },
+    {
+      "room": "LAB_GAP_01",
+      "mode": "training",
+      "seed": 42,
+      "spawn": [25, 4],
+      "commands": [
+        {"ticks": 15},
+        {"ticks": 15, "action": {"x": 1}},
+        {"ticks": 16, "action": {"x": 1, "jump": true}},
+        {"ticks": 24, "action": {"x": 1}}
+      ]
+    }
+  ]
+}

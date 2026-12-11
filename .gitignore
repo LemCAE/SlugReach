@@ -1,0 +1,9 @@
+outputs/
+__pycache__/
+.venv/
+bin/
+obj/
+*.dll
+*.pdb
+*.pyc
+.playwright-mcp/
