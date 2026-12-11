@@ -7,6 +7,7 @@ import zlib
 from pathlib import Path
 
 KINDS = ("flat", "gap", "poles", "shaft", "stairs", "gravity")
+SUPPORTED_KINDS = (*KINDS, "bump")
 NAME = re.compile(r"LAB_[A-Z0-9_]{1,32}", re.ASCII)
 
 
@@ -26,9 +27,9 @@ def _png():
 
 def generate(directory, name, kind, *, length=64, start=8, gap=5, rise=2,
              pole_height=12, spacing=5, shaft_width=6, shaft_height=20,
-             platform_width=4, gravity=None, arrangement="alternating"):
-    if not NAME.fullmatch(name) or kind not in KINDS:
-        raise ValueError("Expected LAB_ room name and one of the six layouts.")
+             platform_width=4, gravity=None, arrangement="alternating", feature_x=None):
+    if not NAME.fullmatch(name) or kind not in SUPPORTED_KINDS:
+        raise ValueError("Expected LAB_ room name and a supported layout.")
     if not 32 <= length <= 70 or not 2 <= start < length - 2:
         raise ValueError("Length must be 32–70 and start must be inside the room.")
     gravity = (0.45 if kind == "gravity" else 1.0) if gravity is None else gravity
@@ -47,8 +48,10 @@ def generate(directory, name, kind, *, length=64, start=8, gap=5, rise=2,
     solid(length - 1, 0, length, height)
     solid(0, height - 1, length, height)
     solid(1, 1, length - 1, 4)
+    edge = length // 2 if feature_x is None else feature_x
+    if kind in ("gap", "bump") and not 4 <= edge < length - 4:
+        raise ValueError("Feature must be inside the room.")
     if kind == "gap":
-        edge = length // 2
         if not 1 <= gap <= length - edge - 4 or not -2 <= rise <= 12:
             raise ValueError("Gap or platform height difference is out of bounds.")
         for x in range(edge, edge + gap):
@@ -58,6 +61,10 @@ def generate(directory, name, kind, *, length=64, start=8, gap=5, rise=2,
         else:
             for x in range(edge + gap, length - 1):
                 tiles[x][4 + rise:4] = ["0"] * -rise
+    if kind == "bump":
+        if not 1 <= rise <= 2 or not 1 <= platform_width <= length - edge - 4:
+            raise ValueError("Obstacle dimensions are out of bounds.")
+        solid(edge, 4, edge + platform_width, 4 + rise)
     if kind == "poles":
         if not 2 <= pole_height <= 30 or not 2 <= spacing < length // 3:
             raise ValueError("Pole height or spacing is out of bounds.")
@@ -112,11 +119,11 @@ def generate(directory, name, kind, *, length=64, start=8, gap=5, rise=2,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("kind", choices=(*KINDS, "all"))
+    parser.add_argument("kind", choices=(*SUPPORTED_KINDS, "all"))
     parser.add_argument("--name")
     parser.add_argument("--arrangement", choices=("uniform", "alternating"))
     for option in ("length", "start", "gap", "rise", "pole-height", "spacing",
-                   "shaft-width", "shaft-height", "platform-width", "gravity"):
+                   "shaft-width", "shaft-height", "platform-width", "gravity", "feature-x"):
         parser.add_argument(f"--{option}", type=float if option == "gravity" else int)
     args = vars(parser.parse_args())
     directory, kind, name = (args.pop(key) for key in ("directory", "kind", "name"))
