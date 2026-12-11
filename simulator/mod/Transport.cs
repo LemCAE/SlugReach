@@ -21,16 +21,19 @@ namespace SlugReach
             public long Received, Queued, Taken, Physics, Observe, Encode;
             public double ParseMs;
             public bool Profile;
-            public int Collections;
+            public int Collections, Disconnects;
+            public int RoomObjects = -1, AbstractEntities = -1, ArenaPlayers = -1;
 
             internal string ProfileJson()
             {
                 return string.Format(CultureInfo.InvariantCulture,
                     ",\"profile\":{{\"receive_ms\":{0:F6},\"parse_ms\":{1:F6}," +
                     "\"queue_ms\":{2:F6},\"main_ms\":{3:F6},\"physics_ms\":{4:F6}," +
-                    "\"observe_ms\":{5:F6},\"encode_ms\":{6:F6},\"gc0_count\":{7}}}}}",
+                    "\"observe_ms\":{5:F6},\"encode_ms\":{6:F6},\"gc0_count\":{7}," +
+                    "\"disconnects\":{8},\"room_objects\":{9},\"abstract_entities\":{10},\"arena_players\":{11}" + "}}}}",
                     Ms(Queued - Received) - ParseMs, ParseMs, Ms(Taken - Queued), Ms(Encode - Taken),
-                    Ms(Physics), Ms(Observe), Ms(Encoded - Encode), Collections);
+                    Ms(Physics), Ms(Observe), Ms(Encoded - Encode), Collections, Disconnects,
+                    RoomObjects, AbstractEntities, ArenaPlayers);
             }
 
             public long Encoded;
@@ -97,6 +100,7 @@ namespace SlugReach
                                 call.Profile = request?.profile ?? false;
                                 if (request?.schema == 1 && request.token == token && request.op == "ping")
                                 {
+                                    call.Disconnects = Disconnects;
                                     call.Taken = call.Encode = call.Encoded = call.Queued;
                                     Send(stream, call, ping);
                                     continue;
@@ -129,16 +133,16 @@ namespace SlugReach
 
         private static string ReadLine(Stream stream, out long received)
         {
-            int next = stream.ReadByte();
-            received = Stopwatch.GetTimestamp();
+            received = 0;
             using (var bytes = new MemoryStream())
             {
                 while (bytes.Length <= MaxRequestBytes)
                 {
+                    int next = stream.ReadByte();
+                    if (received == 0) received = Stopwatch.GetTimestamp();
                     if (next == -1) return null;
                     if (next == '\n') return Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length);
                     bytes.WriteByte((byte)next);
-                    next = stream.ReadByte();
                 }
                 throw new IOException("Request too large.");
             }

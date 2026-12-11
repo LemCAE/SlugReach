@@ -6,6 +6,7 @@ TCP 在 `127.0.0.1` 上监听。每行是 UTF-8 JSON，所有请求带 `schema=1
 
 | 命令 | 参数和结果 |
 |---|---|
+| `ping`、`main_ping` | 测量用的认证命令，在 TCP 线程或游戏主线程立即返回，不构建状态 |
 | `status` | 查询会话，房间就绪时携带 `state` |
 | `mode` | `debug`、`fast` 或 `training` |
 | `reset` | `room`、`character`、`seed`、`items`，可用 `custom_spawn` 及 `spawn_x`、`spawn_y` 选起点 |
@@ -18,6 +19,8 @@ TCP 在 `127.0.0.1` 上监听。每行是 UTF-8 JSON，所有请求带 `schema=1
 `reset` 的 Python 参数 `spawn="start"` 取生成器设置的默认格，也可传入整数二元组。种子为有符号 32 位整数。道具 `rock` 或 `spear` 最多两个，加载时置于手中。基本角色别名为 Survivor、Monk 和 Hunter。选填 DLC 取决于本地模块和竞技场可用角色。
 
 `step` 返回 `actual_ticks`、最终 `state`、`frames`、合并的 `events` 和 `termination`。开启逐步采样时，`frames` 逐步追加，顺序从调用前实验步加一开始。关掉逐步采样时 `frames` 为 null。正常批次以 `tick_limit` 结束。死亡、玩家缺失及竞技场结束可提前终止。测量字段包括 `elapsed_ms`、`unity_frames`、`render_frames` 和 `render_calls`。重置额外提供 `room_load_ms`，从新会话构造到房间完全就绪。
+
+请求可以携带 `profile: true` 取得回复的 `profile`。服务器按接收剩余请求行、JSON 解析、排队、主线程处理和回复序列化分段计时。物理与观测耗时是主线程段的子项。发包、唤醒及本机 TCP 的剩余开销可用 Python 同一进程的收发时长减去服务器各段总和估计。服务器统计处理段内第 0 代 GC 次数。普通客户端无需启用计时。
 
 ## 观测
 

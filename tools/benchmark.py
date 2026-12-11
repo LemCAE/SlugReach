@@ -198,6 +198,7 @@ def throughput(env, pid, mode, seconds):
     for thread in threads:
         thread.start()
     started = time.perf_counter()
+    last = started
     ticks = frames = draws = rendered = 0
     try:
         while time.perf_counter() - started < seconds:
@@ -209,6 +210,11 @@ def throughput(env, pid, mode, seconds):
             rendered += result["render_frames"]
             if result["termination"] != "tick_limit":
                 raise RuntimeError(result["termination"])
+            now = time.perf_counter()
+            if now - last >= 6:
+                print(f"{mode}: {ticks} ticks; {ticks/(now-started):.1f} ticks/s; "
+                      f"{now-started:.1f}/{seconds:.1f}s; errors=0", flush=True)
+                last = now
     finally:
         elapsed = time.perf_counter() - started
         after = process_metrics(pid)
@@ -247,6 +253,7 @@ def room_batch(env):
             assert "I" in terrain["tiles"]
         rooms[requested] = {"reset_ms": env.last_reset_ms, "room_load_ms": env.last_room_load_ms, **{k: terrain[k] for k in ("width", "height")},
                             "gravity": initial["gravity"], "clock_at_reset": initial["game_clock"]}
+        print(f"{requested}: reset {env.last_reset_ms:.1f} ms", flush=True)
     return rooms
 
 
@@ -256,6 +263,8 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("outputs/benchmark.json"))
     parser.add_argument("--seconds", type=float, default=8)
     args = parser.parse_args()
+    print(f"Phase 1 native checks: endpoint={args.endpoint}; six room loads, scripted controls and "
+          f"trajectories, 80 STATE requests, {args.seconds:g}s per mode", flush=True)
     pid = json.loads(args.endpoint.read_text(encoding="utf-8"))["pid"]
     with RainWorldEnvironment(args.endpoint) as env:
         result = {"game_version": env.status()["game_version"], "logical_cpus": os.cpu_count(),
@@ -263,7 +272,9 @@ def main():
         result["rooms"] = room_batch(env)
         print("Loaded all six generated rooms.", flush=True)
         result["consistency"] = consistency(env)
+        print("Flat room: scripted trajectories agree.", flush=True)
         result["additional_controls"] = additional_controls(env)
+        print("Additional controls passed.", flush=True)
         result["terrain_consistency"] = terrain_consistency(env)
         print("Completed scripted tick and trajectory comparisons.", flush=True)
         latency = []
@@ -275,6 +286,7 @@ def main():
                                           "p95": statistics.quantiles(latency, n=20, method="inclusive")[-1]}
         result["throughput"] = {}
         for mode in MODES:
+            print(f"{mode}: starting {args.seconds:g}s throughput window", flush=True)
             result["throughput"][mode] = throughput(env, pid, mode, args.seconds)
             print(f"{mode}: {result['throughput'][mode]['ticks_per_s']:.1f} ticks/s", flush=True)
         save_json(args.output, result)

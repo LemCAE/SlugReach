@@ -16,6 +16,7 @@ namespace SlugReach
     public sealed class Plugin : BaseUnityPlugin
     {
         private const int MaxTicks = 4096;
+        private const int NormalFrameRate = 60, TrainingFrameRate = 240;
         private static readonly Regex RoomName = new Regex(@"\ALAB_[A-Z0-9_]{1,32}\z");
         private static readonly Control Neutral = new Control();
         private Transport transport;
@@ -35,6 +36,7 @@ namespace SlugReach
         private string thrown, throwMode, lastRoom;
         private bool lastShortcut;
         private int lastDisconnect, originalFrameRate, originalVSync;
+        private bool legacyTiming;
 
         private void Awake()
         {
@@ -45,6 +47,7 @@ namespace SlugReach
             version = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "GameVersion.txt")).Trim();
             if (version != "v1.11.8")
                 throw new InvalidOperationException("SlugReach was built for Rain World v1.11.8.");
+            legacyTiming = Environment.GetEnvironmentVariable("SLUGREACH_LEGACY_TIMING") == "1";
             transport = new Transport(int.Parse(Environment.GetEnvironmentVariable("SLUGREACH_PORT") ??
                 "27844", CultureInfo.InvariantCulture), token, version);
             originalFrameRate = Application.targetFrameRate;
@@ -117,10 +120,10 @@ namespace SlugReach
                 Fail(new TimeoutException("Game operation timed out."));
         }
 
-        private Reply Status() => new Reply
+        private Reply Status(bool observe = true) => new Reply
         {
             game_version = version, paused = paused, ready = ready && manager.currentMainLoop == lab, mode = mode,
-            state = ready ? Observe() : null
+            state = ready && observe ? Observe() : null
         };
 
         private void Dispatch(Request request)
@@ -159,8 +162,10 @@ namespace SlugReach
 
         private void ApplyMode()
         {
+            int rate = mode == "training" && !legacyTiming ? TrainingFrameRate : NormalFrameRate;
+            Application.targetFrameRate = rate;
             AudioListener.pause = mode == "training";
-            OnDemandRendering.renderFrameInterval = mode == "training" ? 30 : mode == "fast" ? 4 : 1;
+            OnDemandRendering.renderFrameInterval = mode == "training" ? rate / 2 : mode == "fast" ? 4 : 1;
         }
 
         private void RequireReady()
@@ -217,7 +222,9 @@ namespace SlugReach
             lastRoom = null;
             thrown = throwMode = null;
             operation = Stopwatch.StartNew();
-            manager.RequestMainProcessSwitch(ProcessManager.ProcessID.Game, 0.05f);
+            // Keep the native shutdown and initialization path, with a short visual fade in Training.
+            manager.RequestMainProcessSwitch(ProcessManager.ProcessID.Game,
+                mode == "training" && !legacyTiming ? 0.001f : 0.05f);
         }
 
         private void CreateGame(On.RainWorldGame.orig_ctor orig, RainWorldGame self, ProcessManager process)
@@ -226,7 +233,8 @@ namespace SlugReach
             lab = self;
             loading = Stopwatch.StartNew();
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 60;
+            // Room preprocessing and native arena creation still run with the original loading cadence.
+            Application.targetFrameRate = NormalFrameRate;
             OnDemandRendering.renderFrameInterval = 1;
             UnityEngine.Random.InitState(reset.seed);
             var setup = new ArenaSetup.GameTypeSetup();
@@ -413,7 +421,7 @@ namespace SlugReach
                     if (stepping)
                     {
                         remaining = 0;
-                        var status = Status();
+                        var status = Status(observe: false);
                         status.termination = end ?? "tick_limit";
                         status.actual_ticks = executed;
                         status.unity_frames = unityFrames;
@@ -528,6 +536,16 @@ namespace SlugReach
             var call = pending;
             if (call != null)
             {
+                if (call.Profile)
+                {
+                    call.Disconnects = transport.Disconnects;
+                    if (call.Request?.op == "reset" && reply.ok && Cat?.room is Room room)
+                    {
+                        call.RoomObjects = room.updateList.Count;
+                        call.AbstractEntities = room.abstractRoom.entities.Count;
+                        call.ArenaPlayers = lab.Players.Count;
+                    }
+                }
                 call.Encode = Stopwatch.GetTimestamp();
                 var response = WireJson.Encode(reply);
                 call.Encoded = Stopwatch.GetTimestamp();

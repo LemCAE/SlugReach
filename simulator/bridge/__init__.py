@@ -52,11 +52,16 @@ class RainWorldEnvironment:
             if result["schema"] != 1:
                 raise ValueError("Unsupported SlugReach protocol.")
             if profile and "profile" in result:
-                result["profile"].update(
+                segments = result["profile"]
+                server_ms = sum(segments[key] for key in (
+                    "receive_ms", "parse_ms", "queue_ms", "main_ms", "encode_ms"
+                ))
+                segments.update(
                     python_encode_ms=(packed-start)/1e6,
                     python_send_ms=(sent-packed)/1e6,
                     python_wait_ms=(received-sent)/1e6,
                     python_decode_ms=(stamp()-received)/1e6,
+                    io_unattributed_ms=(received-packed)/1e6-server_ms,
                     request_bytes=len(encoded), reply_bytes=len(raw),
                 )
         except (OSError, ValueError, KeyError, TypeError) as exc:
