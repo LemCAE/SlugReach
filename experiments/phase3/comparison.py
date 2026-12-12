@@ -17,7 +17,7 @@ def room_rows(split):
     records = []
     sources = ("rooms-" + split,)
     if split != "regression":
-        sources += ("rooms-" + split + "-advanced",)
+        sources += ("rooms-" + split + "-advanced", "rooms-" + split + "-compose")
     for folder in sources:
         replay = load(folder.replace("rooms-", "recheck-") + "/replay.json")
         for row in load(folder + "/routes.json"):

@@ -140,12 +140,24 @@ def freeze():
             raise ValueError(c["source"])
         lines[0] = c["room"]
         room = ROOMS / c["room"]
-        room.with_suffix(".txt").write_text("\n".join(lines) + "\n")
-        room.with_name(room.name + "_1.png").write_bytes(image)
+        file = room.with_suffix(".txt")
+        if not file.exists():
+            file.write_text("\n".join(lines) + "\n")
+        else:
+            # Loading another split must not rewrite rooms in use by a simulator.
+            current = file.read_text().splitlines()
+            if current[:2] != lines[:2] or current[11] != lines[11]:
+                raise ValueError(f"Room geometry changed: {file}")
+        png = room.with_name(room.name + "_1.png")
+        if not png.exists():
+            png.write_bytes(image)
         x, y = c["spawn"]
-        room.with_suffix(".json").write_text(
-            json.dumps(dict(schema=1, layout="vanilla", spawn_x=x, spawn_y=y, gravity=c["gravity"]))
-        )
+        meta = dict(schema=1, layout="vanilla", spawn_x=x, spawn_y=y, gravity=c["gravity"])
+        sidecar = room.with_suffix(".json")
+        if not sidecar.exists():
+            sidecar.write_text(json.dumps(meta))
+        elif json.loads(sidecar.read_text()) != meta:
+            raise ValueError(f"Changed arena settings: {sidecar}")
     return tasks
 
 

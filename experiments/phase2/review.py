@@ -36,11 +36,13 @@ def replay_frame(frame, decision, events, action=None):
     }
 
 
-def load_data(folders):
+def load_data(folders, include=None):
     rooms, layers, recordings = {}, {}, []
     for folder in folders:
         before = len(recordings)
         for trial in trials(folder):
+            if include is not None and not include(trial):
+                continue
             case = trial["case"]
             room = case["room"]
             gravity = trial["initial"]["gravity"]

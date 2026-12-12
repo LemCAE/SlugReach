@@ -294,7 +294,23 @@ def report():
         "按原版头块格，独立于技能专用终止条件。",
         skill_table(
             ["pipe", "combo", "transfer", "shore", "detour", "channel", "double"],
-            ["auto-" + k for k in ("local11", "timed11", "direct", "A3", "A4", "learned", "topology")],
+            [
+                "auto-" + k
+                for k in ("local11", "timed11", "direct", "noid", "A3", "A4", "learned", "topology")
+            ],
+        ),
+        "## 新组合与双入口",
+        skill_table(
+            ["pipepole", "wetpole", "twogap"], ["join-" + k for k in ("A4", "topology", "compose")]
+        ),
+        skill_table(["pipe"], ["fork-" + k for k in ("d0", "d2", "d8", "d9", "rank", "blend", "A4")]),
+        "## 反向输入八帧后交还控制",
+        skill_table(
+            keys,
+            [
+                "perturb-" + k
+                for k in ("teacher", "size4", "size16", "size32", "timed", "aggregate", "long")
+            ],
         ),
     ]
     Path("docs/phase3_tables.md").write_text("\n\n".join(text) + "\n", encoding="utf-8")

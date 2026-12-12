@@ -8,8 +8,8 @@ from experiments.phase2 import review
 from .core import ROOT
 
 
-def build(name, groups):
-    data = review.load_data(["../phase3/" + group for group in groups])
+def build(name, groups, include=None):
+    data = review.load_data(["../phase3/" + group for group in groups], include)
     for t in data["trials"]:
         t["group"] = t["group"].split("/")[-1]
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
@@ -47,3 +47,20 @@ if __name__ == "__main__":
         )
         build("timing", ["test", "timed-test", "gru-test", "mixed-test", "single-test", "weighted-test"])
         build("joint", ["auto-A3", "auto-A4", "auto-topology", "auto-learned", "chain-A3"])
+        build(
+            "composition",
+            [
+                "join-A4",
+                "join-topology",
+                "join-compose",
+                "fork-d0",
+                "fork-d9",
+                "fork-rank",
+                "fork-blend",
+            ],
+        )
+        build(
+            "real",
+            ["rooms-test", "rooms-test-advanced", "rooms-test-compose"],
+            lambda t: "reused" not in t and (t["success"] or t["method"] in ("A4", "topology")),
+        )

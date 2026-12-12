@@ -55,6 +55,17 @@ def audit_trial(path, d):
         real.audit(d)
     module = verifier(key, d)
     rl = "bootstrap" in d
+    if rl:
+        check(
+            math.isfinite(d["bootstrap"]) and (d["end"] in ("timeout", "cut") or d["bootstrap"] == 0),
+            path,
+        )
+    if "reused" in d:
+        original = read(Path(d["reused"]))
+        check(
+            all(d[k] == original[k] for k in ("initial", "steps", "case", "success_tick", "status")),
+            path,
+        )
     p = learn.potential(c["room"], tuple(c["goal"]), 9) if rl and d["version"] == 9 else None
     history = []
     hit = None
@@ -62,7 +73,9 @@ def audit_trial(path, d):
     for step in d["steps"]:
         a = step["action"]
         active = step["decision"] >= 0
+        check(0 < len(step["frames"]) <= step["requested_ticks"], path)
         if active:
+            check(step["requested_ticks"] in ((1, 2) if d["k"] == "mixed" else (d["k"],)), path)
             check(step["decision"] == len(history) and a in learn.KEYS, path)
             history.append((s, a))
             controlled += len(step["frames"])
@@ -236,7 +249,15 @@ def audit_all():
             and cfg == json.loads(cp.with_suffix(".json").read_text())["config"],
             cp,
         )
-    for split in ("valid", "test", "regression", "valid-advanced", "test-advanced"):
+    for split in (
+        "valid",
+        "test",
+        "regression",
+        "valid-advanced",
+        "test-advanced",
+        "valid-compose",
+        "test-compose",
+    ):
         folder = ROOT / ("rooms-" + split)
         routes = json.loads((folder / "routes.json").read_text())
         seen = set()
@@ -257,8 +278,9 @@ def audit_all():
                 (chunks(old) == chunks(new)) == receipt["exact"] and receipt["hit"] == new["success"],
                 name,
             )
+            check(old["case"] == new["case"] and len(new["steps"]) <= len(old["steps"]), name)
             for a, b in zip(old["steps"], new["steps"]):
-                check(a["action"] == b["action"], name)
+                check(a["action"] == b["action"] and a["requested_ticks"] == b["requested_ticks"], name)
         check(len(seen) == {"valid": 20, "test": 60, "regression": 12}[split.split("-")[0]], split)
     (ROOT / "audit.json").write_text(json.dumps(groups, indent=2))
 

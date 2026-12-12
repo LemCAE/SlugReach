@@ -1,5 +1,7 @@
 # SlugReach
 
+[Phase 3 综合报告](docs/phase3_study.md) · [推理、复现和继续训练](docs/phase3_reproduce.md) · [实机定向结果](docs/phase3_rooms.md)。学习实验另需 Python 3.13 与 CPU 版 PyTorch 等依赖。
+
 用本机 Rain World v1.11.8 运行可重复的蛞蝓猫物理实验。Python 控制输入和物理步数，C# Mod 调用游戏自身的世界更新。本阶段交付独立的竞技场实验环境、房间生成器、逐步运动数据和实机基准。
 
 ## 环境
