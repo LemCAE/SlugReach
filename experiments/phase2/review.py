@@ -57,7 +57,7 @@ def load_data(folders):
                     events = [e for e in step["events"] if frame is not None and e["tick"] == frame["tick"]]
                     frames.append(replay_frame(frame, step["decision"], events, step["action"]))
             recordings.append({
-                "group": folder, "case": case, "layer": key, "frames": frames, "gravity": gravity,
+                "group": folder, "method": trial.get("method", ""), "case": case, "layer": key, "frames": frames, "gravity": gravity,
                 **{key: trial[key] for key in ("index", "end", "success", "success_tick")},
             })
         if len(recordings) == before:
@@ -144,7 +144,7 @@ function filterTrials() {
   rows = data.trials.filter(t => t.group === group.value &&
     (result.value === "" || String(t.success) === result.value));
   trial.replaceChildren(...rows.map((t, i) =>
-    new Option(String(t.index).padStart(3, "0") + " · " + t.case.skill + (t.success ? " ✓" : " ×"), i)));
+    new Option(String(t.index).padStart(3, "0") + " · " + [t.case.source, t.case.skill, t.method].filter(Boolean).join(" · ") + (t.success ? " ✓" : " ×"), i)));
   get("count").textContent = rows.length + " 条";
   trial.disabled = !rows.length;
   selectTrial();
