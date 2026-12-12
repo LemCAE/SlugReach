@@ -10,7 +10,7 @@
 
 从 `codex/p02-reset-arena` 的 `67d34d3` 建立本地 `codex/phase2-study`。历史包含 Phase 1 `6b9f993`、E00-B `bb25e39`、P01 `d4a846a`。私有游戏、E00 的 BC/PPO ZIP、示范与分项记录、P01/P02 输出仍在。P02 在原版进程退出后清理残存调试标签，沿用其重置机制。E00 以身体中心连续受支撑为成功条件，历史 182/182 的题集与本次不同。[E00 基线](phase2_e00_report.md)和[分布变化诊断](phase2_e00b_report.md)中的 PPO 不能代替本次对照。
 
-工作区原有 README 改动和未跟踪的势场包、测试、报告。保留了它们的 Git 状态，原始势场源码另存 `outputs/phase2/original-fields.zip`。独立迁移分支时需要同时带上该包并展开至 experiments。SlugGPS 只读，F01 使用哈希校验的 Phase 0 快照；实际 C6 来自私有游戏的原版房间文本。
+势场包 `experiments/potential_field`、对应测试 `tests/test_potential_field.py`、[势场实验报告](potential_field_report.md) 与 README 入口已并入 `codex/phase2-study`，分支可独立检出运行；原有归档快照保留在 `outputs/phase2/original-fields.zip`。SlugGPS 只读，F01 使用哈希校验的 Phase 0 快照，支持通过环境变量 `SLUGGPS_MAPS` 指定路径；实际 C6 来自私有游戏的原版房间文本。
 
 研究顺序为输入核验 → 参数化教师和分层课程 → 示范筛选 → 共享 BC 与状态重标 → 方法对照。地形分支从 D0–D9 独立评测进入观测、奖励和搜索三组独立开关。两条路线汇入连续组合和真实房间定向探针。原版能力、教师命中率和学习模型命中率分别报告。
 
@@ -89,7 +89,7 @@ C6 将私有副本中 13 个单镜头原版房间的完整地形、原节点和�
 
 ## 复现入口
 
-从仓库根目录运行。需要 README 中的游戏与 .NET 环境、原有 experiments/potential_field 包、Python 3.13.6、NumPy 2.2.6、SciPy 1.16.3、Gymnasium 1.2.2、PyTorch 2.9.1 和 Matplotlib 3.10.6。运行时按下列顺序独占同一个游戏。批处理按实验名和序号保留已有轨迹，重跑全套应使用新的输出工作区；不要在同一目录替换权重后复用历史评估。普通复核可直接运行离线部分。首次开房还需原版烘焙，实验中的计时包含本次实际加载。
+从仓库根目录运行。需要 README 中的游戏与 .NET 环境，Python 环境可通过 `experiments/phase2/requirements-cpu.txt` 安装（Python 3.13.6、NumPy 2.2.6、SciPy 1.16.3、Gymnasium 1.2.2、PyTorch 2.9.1 和 Matplotlib 3.10.6）。运行时按下列顺序独占同一个游戏。批处理按实验名和序号保留已有轨迹，重跑全套应使用新的输出工作区；不要在同一目录替换权重后复用历史评估。普通复核可直接运行离线部分。首次开房还需原版烘焙，实验中的计时包含本次实际加载。
 
 ```powershell
 ./tools/prepare_game.ps1 -GameDirectory 'D:\Steam\steamapps\common\Rain World'
@@ -130,6 +130,7 @@ $py = '.venv/Scripts/python'
 & $py -m experiments.phase2.plot
 & $py -m experiments.phase2.review expert-test local11-test timed11-test chain-local11 chain-timed11 c6 --out outputs/phase2/review-final.html
 & $py -m experiments.phase2.catalogue
+& $py -m experiments.phase2.catalogue --verify
 ```
 
 离线回放用浏览器打开 `outputs/phase2/review-final.html`，按组别和成败筛选，切换 D0、D8、D9 或关闭，拖动逐帧查看身体、实际按键和事件。每个实验目录下的 index.jsonl 提供案例和轨迹序号，搜索组使用 routes.json，RL 采样按轮次及回合编号存储。总清单 catalogue.json 收录文件校验值、模型路径、依赖、Mod 哈希、回合数、物理帧数和耗时。端点令牌不进入清单。大文件仅保留在本机 outputs。

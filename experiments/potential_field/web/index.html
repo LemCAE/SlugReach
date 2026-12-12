@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>地形势场实验 · SlugReach</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><p class="project">SlugReach / 数值实验</p><h1>地形势场实验</h1></div>
+    <p id="source" role="status">正在读取地图目录…</p>
+  </header>
+  <main>
+    <section class="room-picker" aria-label="房间">
+      <label>剧情版别<select id="version"></select></label>
+      <label>区域<select id="region"></select></label>
+      <label class="search">搜索房间<input id="search" type="search" placeholder="房间 ID 或名称"></label>
+      <label class="room-select">房间<select id="room"></select></label>
+      <label id="spacing-label" hidden>杆间距<input id="spacing" type="number" min="4" max="18" value="10"></label>
+    </section>
+    <div class="workbench">
+      <section class="workspace" aria-label="地图与势场">
+        <div class="plot-head">
+          <div><h2 id="room-title">载入房间</h2><p id="room-meta"></p></div>
+          <div class="actions">
+            <label class="check"><input type="checkbox" id="compare" checked> 双栏对比</label>
+            <button id="fit" type="button">适配地图</button>
+          </div>
+        </div>
+        <div class="plot-tools">
+          <label>图层<select id="layer">
+            <option value="overlay">地形 + 势场</option><option value="terrain">原始地形</option>
+            <option value="potential">势场</option><option value="platform">平台影响</option>
+            <option value="beam">杆件影响（合并）</option><option value="vertical_beam">竖杆影响</option>
+            <option value="horizontal_beam">横杆影响</option><option value="decay">局部衰减 λ</option>
+            <option value="left">向左导通 k</option><option value="right">向右导通 k</option>
+            <option value="up">向上导通 k</option><option value="down">向下导通 k</option>
+          </select></label>
+          <label>势值尺度<select id="scale"><option value="log">对数</option><option value="linear">原始</option></select></label>
+          <label>色标<select id="domain"><option value="fixed">固定</option><option value="auto">共享自动</option></select></label>
+          <label class="opacity">热图透明度<input type="range" id="opacity" min="0" max="1" value=".12" step=".01"></label>
+          <label class="check"><input type="checkbox" id="gradient"> 梯度</label>
+          <label class="check"><input type="checkbox" id="contours"> 等势线</label>
+          <label class="check"><input type="checkbox" id="difference"> 差值</label>
+        </div>
+        <div class="maps" id="maps">
+          <figure id="panel-a"><figcaption><strong id="label-a">A</strong><span id="status-a"></span></figcaption>
+            <canvas id="map-a" aria-label="A 势场地图"></canvas></figure>
+          <figure id="panel-b"><figcaption><strong id="label-b">B</strong><span id="status-b"></span></figcaption>
+            <canvas id="map-b" aria-label="B 势场地图"></canvas></figure>
+          <figure id="panel-diff" hidden><figcaption><strong>B − A</strong><span>原始势值差</span></figcaption>
+            <canvas id="map-diff" aria-label="势场差值地图"></canvas></figure>
+        </div>
+        <div class="map-bottom">
+          <div id="quantitative" class="quantitative">
+            <span id="legend-min"></span><div id="ramp" aria-label="热图色标"></div><span id="legend-max"></span>
+          </div>
+          <div class="legend"><span class="legend-wall">实体</span><span class="legend-zero">零值</span><span class="legend-missing">不可用</span>
+            <span class="legend-support">支撑</span><span class="legend-beam">杆</span><span class="legend-pipe">管道</span><span class="legend-shortcut">零成本连接</span><span class="legend-exit">出口</span><span class="legend-goal">目标</span></div>
+        </div>
+        <div class="readout"><output id="hover">悬停查看地形和局部参数</output></div>
+        <div class="interaction">
+          <label>点选定位<select id="click"><option value="target">目标</option><option value="start">起点</option><option value="section">截面</option></select></label>
+          <label id="outlet-label">出口<select id="outlet"></select></label>
+          <span id="target-label"></span>
+          <span class="hint">滚轮缩放，拖动平移</span>
+        </div>
+        <details id="section" class="section">
+          <summary>横截面／纵截面</summary>
+          <div class="section-controls"><label>方向<select id="section-axis"><option value="x">横截面（固定 Y）</option><option value="y">纵截面（固定 X）</option></select></label>
+            <label>格坐标<input type="number" id="section-index" min="0" value="14"></label></div>
+          <canvas id="section-chart" aria-label="截面原始势值曲线"></canvas>
+        </details>
+      </section>
+      <aside class="controls" aria-label="求解参数">
+        <div class="control-title"><h2>求解参数</h2><span id="solve-status" role="status"></span></div>
+        <label>房间重力<input type="number" id="gravity" min="0" max="3" step="any" value="1"></label>
+        <p id="gravity-source" class="hint"></p>
+        <details id="provenance"><summary>房间数据来源</summary><pre id="source-detail"></pre></details>
+        <div id="config-tabs" class="tabs" role="group" aria-label="编辑对照组">
+          <button type="button" id="tab-a" aria-pressed="true">参数组 A</button>
+          <button type="button" id="tab-b" aria-pressed="false">参数组 B</button>
+        </div>
+        <label>算法<select id="preset"></select></label>
+        <fieldset id="mechanisms">
+          <legend>扩散机制</legend>
+          <label class="check"><input type="checkbox" name="gravity">重力</label>
+          <label class="check"><input type="checkbox" name="platform">平台</label>
+          <label class="check"><input type="checkbox" name="beam">杆件</label>
+          <label class="check"><input type="checkbox" name="kernel">影响核</label>
+          <label class="check"><input type="checkbox" name="shortcut">玩家快捷管道</label>
+        </fieldset>
+        <div id="parameters"></div>
+        <div class="controls-actions">
+          <button id="reset" type="button">恢复本组默认</button>
+          <button id="save" type="button">保存两组预设</button>
+          <button id="load" type="button">加载预设</button>
+          <input id="preset-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="controls-actions exports">
+          <button id="image" type="button" disabled>导出 PNG</button>
+          <button id="matrix" type="button" disabled>导出矩阵 JSON</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

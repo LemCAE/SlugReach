@@ -54,4 +54,6 @@ with RainWorldEnvironment() as env:
 - [Phase 1 验收报告](docs/phase1_report.md)
 - [Phase 2 E00 训练、评估与实机回放](docs/phase2_e00_report.md)
 - [E00-B 运动泛化与鲁棒性诊断](docs/phase2_e00b_report.md)
+- [Phase 2 运动学习与地形势函数研究](docs/phase2_study.md)
 - [实机数据样例](datasets/examples/README.md)
+- [地形势场实验与本地热力图查看器](docs/potential_field_report.md)
