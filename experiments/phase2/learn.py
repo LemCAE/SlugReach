@@ -217,4 +217,3 @@ if __name__ == "__main__":
             epochs=a.epochs, resume=a.resume)
     for split in a.eval or []:
         evaluate(a.name, split, a.only, a.suffix)
-

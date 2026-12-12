@@ -24,4 +24,3 @@ class PhaseTwo(unittest.TestCase):
                         for i, (a, b) in enumerate(zip(p, p[1:])))
             expected = -p[0] if terminal else rl.GAMMA**3*p[-1]-p[0]
             self.assertAlmostEqual(total, rl.ALPHA*expected)
-

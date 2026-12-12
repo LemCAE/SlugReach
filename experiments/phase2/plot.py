@@ -27,11 +27,12 @@ def plot():
         a.plot([t[0] for t in curve], [t[2]*100 for t in curve], color=colors[i], label=label)
         vals = [groups[f"{name}-{s}"]["hits"] for s in ("valid", "test", "clean", "stress")]
         b.bar([x+.19*(i-1.5) for x in range(4)], [v/30*100 for v in vals], .17, color=colors[i], label=label)
-    a.set_ylim(40, 101)
+    a.set_ylim(80, 101)
     a.set_xlabel("训练轮次")
     a.legend(frameon=False, ncol=2, loc="lower right")
     b.set_xticks(range(4), ["验证", "留出", "干净起步", "扰动起步"])
-    b.legend(frameon=False, ncol=4, loc="lower center", fontsize=9)
+    b.set_ylim(0, 118)
+    b.legend(frameon=False, ncol=4, loc="upper center", fontsize=9)
     for i, arm in enumerate(("goal", "local", "d0", "d8", "d9")):
         pts = [sum(groups[f"{arm}{seed}-{s}-paired"]["hits"] for s in ("test", "stress"))/24*100
                for seed in (11, 23, 47)]
