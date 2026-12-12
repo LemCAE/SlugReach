@@ -54,12 +54,19 @@ def run(env, case, module, policy, *, k=2, budget=None):
     end = "timeout"
     warm = [({}, 20), *case.get("prefix", [])]
     limit = min(case["limit"], budget) if budget is not None else case["limit"]
+    controlled = 0
     for i in range(-len(warm), limit):
         if i < 0:
             action, ticks = warm[i]
         else:
             stamp = perf_counter()
-            action, ticks = policy(case, state, history), k
+            action = policy(case, state, history)
+            ticks = k
+            if k == "mixed":
+                ticks = min(policy.duration, limit-controlled)
+                if ticks not in (1, 2):
+                    raise ValueError("Invalid mixed repeat")
+            controlled += ticks
             elapsed += perf_counter()-stamp
         action = normalize_action(action)
         reply = env.step(action, ticks)
@@ -87,6 +94,8 @@ def run(env, case, module, policy, *, k=2, budget=None):
             break
         if len(frames) != ticks:
             raise RuntimeError("Short native step")
+        if k == "mixed" and controlled == limit:
+            break
     count = sum(len(d["frames"]) for d in data["steps"])
     data.update(success=hit is not None, success_tick=hit, end=end, decisions=len(history),
                 frames=count, seconds=perf_counter()-start, policy_s=elapsed,
