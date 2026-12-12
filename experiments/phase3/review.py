@@ -2,18 +2,20 @@
 
 import argparse
 import json
+from pathlib import Path
 
 from experiments.phase2 import review
 
 from .core import ROOT
 
 
-def build(name, groups, include=None):
-    data = review.load_data(["../phase3/" + group for group in groups], include)
+def build(name, groups, include=None, *, output=None):
+    folders = [str((ROOT / group).resolve()) for group in groups]
+    data = review.load_data(folders, include)
     for t in data["trials"]:
-        t["group"] = t["group"].split("/")[-1]
+        t["group"] = Path(t["group"]).name
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
-    out = ROOT / (name + ".html")
+    out = output if output is not None else ROOT / (name + ".html")
     out.write_text(review.PAGE.replace("__DATA__", payload), encoding="utf-8")
     print(name, len(data["trials"]), flush=True)
 

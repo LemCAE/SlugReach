@@ -1,11 +1,12 @@
 # SlugReach
 
-默认用简洁中文。先读 README 和 docs/phase1_report.md。更改游戏 Mod 或数据格式时，同时查看 docs/architecture.md 和 docs/protocol.md。
+默认用简洁中文。先读 [当前研究状态](docs/research_state.md)（L0）。按任务从 [研究索引](docs/research.md)（L1）选主题，需要核对时再读其引用的报告、源码或原始证据（L2）。安装看 README，改 Mod 或数据语义时再读 docs/architecture.md、docs/protocol.md。
 
-- 项目目标是用原版 Rain World 建立可重复的本机物理实验。C# Mod 在 simulator/mod，Python 接口在 simulator/bridge，房间生成在 environments/generators，批量记录在 experiments。
+- Phase 3 已完成。研究入口是 `python -m tools.research --help`。只读查询可用系统 Python，训练、模型推理和轨迹语义审计用 `.venv/Scripts/python`。
 - SlugGPS 仅作只读参考。无须修改它的工作区、分支或已有导航逻辑。
 - 游戏程序集来自本机安装。游戏副本、运行日志、房间产物、反编译文件和大体量数据只放在忽略的 outputs。提交示例只使用自建实验房间的地形和实机观测。
 - 保持桥接只监听 127.0.0.1。同一个游戏实例一次执行一个请求。Unity 和 Rain World 对象由游戏线程读写。
 - 物理步数以游戏实际更新及 game_clock 核对。不同模式改调度和渲染，运动状态来自游戏。未命中实验目标只代表该次试验结果。
-- Python 检查入口为 python -m unittest discover -s tests -v。与真实游戏行为有关的变更需重跑 tools.benchmark 或针对性的实机实验。
-- 当前阶段的实测范围与待验证项见 docs/phase1_report.md。更新报告时写明命令、硬件、指标范围和实际覆盖的房间。
+- 新采集和训练使用独立运行名。先查历史索引和校验记录，再决定是否复跑。保留历史清单、权重、失败尝试和复放差异。新实验的参数及产物身份由工具记录。
+- 验证随变更范围递进。文档和离线工具做相应静态或离线检查，模块变更跑相关测试。物理、数据语义和控制行为用少量代表性实机实验核对。科研结论需要对应的独立验证，按研究决策选择额外对照和种子。
+- 重要结论、负结果、未决问题和证据入口更新到对应主题，研究主线变化时更新 L0。生成的清单、指标和运行状态由工具维护。重复且稳定的操作可在正常研究中按需封装。

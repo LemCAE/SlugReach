@@ -2,6 +2,8 @@
 
 import argparse
 import json
+from pathlib import Path
+from tempfile import mkdtemp
 from time import perf_counter
 
 import torch
@@ -135,9 +137,36 @@ def update(net, opt, rows):
         )
 
 
-def train(version, rounds, seed=11, simple=False):
+def recover_round(dest, curve):
+    """Keep unpublished rollouts separately; the atomic checkpoint commits a round."""
+    expected = {
+        f"{r:04}-{j:03}.json.gz"
+        for r, row in enumerate(curve)
+        for j in range(len(row["episodes"]))
+    }
+    actual = {path.name for path in dest.glob("*.json.gz")}
+    if expected - actual:
+        raise ValueError(f"Missing committed rollouts in {dest}")
+    partial = sorted(actual - expected) + [
+        path.name for path in dest.iterdir()
+        if path.suffix in (".tmp", ".part")
+    ]
+    if partial:
+        archive = Path(mkdtemp(prefix="interrupted-", dir=dest))
+        for name in partial:
+            (dest / name).replace(archive / name)
+
+
+def write_curve(dest, meta):
+    temp = dest / "curve.part"
+    temp.write_text(json.dumps(meta))
+    temp.replace(dest / "curve.json")
+
+
+def train(version, rounds, seed=11, simple=False, *, output_root=ROOT, endpoint=ENDPOINT,
+          preserve_partial=False):
     name = ("probe" if simple else "ppo") + str(version) + "s" + str(seed)
-    dest = ROOT / name
+    dest = output_root / name
     dest.mkdir(exist_ok=True)
     net, base = learn.load("timed11")
     torch.manual_seed(seed)
@@ -172,15 +201,20 @@ def train(version, rounds, seed=11, simple=False):
         opt.load_state_dict(cp["optimizer"])
         torch.set_rng_state(cp["rng"])
         curve = cp["curve"]
+    if preserve_partial:
+        recover_round(dest, curve)
+        if path.exists():
+            write_curve(dest, {key: cp[key] for key in ("config", "curve", "commit")})
 
     def assess(r):
-        batch(name + "-v" + str(r), valid, lambda c: learn.controller(net, "timed", c))
+        batch(name + "-v" + str(r), valid, lambda c: learn.controller(net, "timed", c),
+              root=output_root, endpoint=endpoint)
 
     assess(len(curve))
     for r in range(len(curve), rounds):
         start = perf_counter()
         rows, episodes = [], []
-        with RainWorldEnvironment(ENDPOINT) as env:
+        with RainWorldEnvironment(endpoint) as env:
             env.set_mode("training")
             for skill in course:
                 remaining = 512 // len(course)
@@ -211,7 +245,7 @@ def train(version, rounds, seed=11, simple=False):
             dest / "latest.tmp",
         )
         (dest / "latest.tmp").replace(path)
-        (dest / "curve.json").write_text(json.dumps(meta))
+        write_curve(dest, meta)
         print(
             name, r + 1, sum(e["raw"] for e in episodes), metrics["kl"], metrics["changed"], flush=True
         )

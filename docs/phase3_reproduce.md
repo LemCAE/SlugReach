@@ -1,5 +1,7 @@
 # Phase 3 复现与继续训练
 
+本页记录历史实验的复现顺序。新推理、选定模型评估与训练使用 [研究入口](research.md)，可在独立目录验证和恢复。历史清单保留当时的源码摘要。跨提交核验旧产物可用 `python -m tools.research verify phase3 <文件或组>`。
+
 在仓库根目录运行 PowerShell。使用 Python 3.13.6 和 [Phase 2 CPU 依赖](../experiments/phase2/requirements-cpu.txt)。本机的权重、房间与实机证据已在 outputs 中，源码仓库不分发游戏资源或大文件。复跑不会主动清空历史目录。若需从头比较不同代码版本，请使用独立检出和独立输出副本。
 
 ## 先确认实例

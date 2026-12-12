@@ -5,6 +5,7 @@ import os
 import secrets
 import socket
 import subprocess
+from time import time_ns
 from pathlib import Path
 
 
@@ -32,6 +33,9 @@ def main():
     args.endpoint.parent.mkdir(parents=True, exist_ok=True)
     token = secrets.token_hex(24)
     log = args.endpoint.parent.resolve() / "unity-player.log"
+    settings = {key: os.environ.get(key) for key in
+                ("SLUGREACH_LOAD_60", "SLUGREACH_RETAIN_LABELS", "SLUGREACH_LEGACY_TIMING")}
+    started_ns = time_ns()
     process = subprocess.Popen([
         str(game / "RainWorld.exe"), "-screen-fullscreen", "0", "-screen-width", "960",
         "-screen-height", "540", "-logFile", str(log),
@@ -39,8 +43,11 @@ def main():
         **os.environ, "SLUGREACH_TOKEN": token, "SLUGREACH_PORT": str(args.port),
         "SLUGREACH_ROOMS": str(args.rooms.resolve()),
     }, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-    args.endpoint.write_text(json.dumps({"port": args.port, "token": token,
-                                         "pid": process.pid}) + "\n", encoding="utf-8")
+    temp = args.endpoint.with_suffix(".part")
+    temp.write_text(json.dumps(dict(port=args.port, token=token, pid=process.pid,
+                                    runtime=str(game), rooms=str(args.rooms.resolve()),
+                                    settings=settings, started_ns=started_ns)) + "\n", encoding="utf-8")
+    temp.replace(args.endpoint)
     print(f"Rain World PID {process.pid}. Endpoint: {args.endpoint}. Log: {log}", flush=True)
     if args.wait:
         raise SystemExit(process.wait())

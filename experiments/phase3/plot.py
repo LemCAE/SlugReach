@@ -44,11 +44,12 @@ def title(ax, text):
     ax.set_title(text, loc="left", fontweight="bold", fontsize=12, pad=12)
 
 
-def save(fig, name):
-    dest = ROOT / (name + ".png")
+def save(fig, name, output=None):
+    dest = ROOT / (name + ".png") if output is None else output
     fig.savefig(dest, dpi=140)
     plt.close(fig)
-    shutil.copyfile(dest, Path("docs") / dest.name)
+    if output is None:
+        shutil.copyfile(dest, Path("docs") / dest.name)
 
 
 def rates(names, predicate):
@@ -59,7 +60,7 @@ def rates(names, predicate):
     return result
 
 
-def bc():
+def bc(output=None):
     fig, (a, b, c, d) = figure()
     train = rows("train")
     geometries = {r["terrain"] for r in train}
@@ -107,10 +108,10 @@ def bc():
         ax.set_xlabel("每组三点从左至右为种子 11、23、47")
     title(c, "C  时序结构 · 80 题命中数")
     title(d, "D  时间分辨率 · 36 题命中数")
-    save(fig, "phase3_learning")
+    save(fig, "phase3_learning", output)
 
 
-def reinforcement():
+def reinforcement(output=None):
     fig, (a, b, c, d) = figure()
     for arm, label, color, marker in ((0, "无塑形", BLUE, "o"), (9, "D9", ORANGE, "s")):
         name = f"ppo{arm}s11"
@@ -147,7 +148,7 @@ def reinforcement():
     a.legend(frameon=False, loc="lower left")
     for ax in (b, c, d):
         ax.text(0.98, 0.04, "7 轮分组均值", ha="right", transform=ax.transAxes, color=GRAY, fontsize=9)
-    save(fig, "phase3_ppo")
+    save(fig, "phase3_ppo", output)
 
 
 if __name__ == "__main__":

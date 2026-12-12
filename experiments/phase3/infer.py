@@ -19,7 +19,7 @@ from .core import (
 )
 
 
-def controllers(c, mode, model):
+def controllers(c, mode, model, *, model_dir=None):
     if mode == "diver":
         import torch
 
@@ -31,7 +31,7 @@ def controllers(c, mode, model):
         for row in ranking.rank(c, ranking.load(), True)[:2]:
             yield row, explore.option_policy(row["option"], c)
         return
-    net, cfg = models.load(model)
+    net, cfg = models.load(model, model_dir=model_dir)
     if mode == "compose":
         yield (
             mode,
@@ -55,11 +55,11 @@ def controllers(c, mode, model):
     yield mode, advanced.factory(mode, net, cfg, choose)(c)
 
 
-def solve(c, folder, mode="joint", model=None):
+def solve(c, folder, mode="joint", model=None, *, root=ROOT, endpoint=ENDPOINT, model_dir=None):
     model = model or ("active" if mode == "base" else "timed")
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", folder) or not re.fullmatch(r"[a-zA-Z0-9_-]+", model):
         raise ValueError("Use a plain name")
-    dest = ROOT / ("infer-" + folder)
+    dest = root / ("infer-" + folder)
     if not re.fullmatch("LAB_[A-Z0-9_]+", c["room"]):
         raise ValueError("Expected an arena name")
     grid = learn.layout(c["room"])[0]
@@ -70,9 +70,9 @@ def solve(c, folder, mode="joint", model=None):
         raise ValueError("Positive budget required")
     dest.mkdir(exist_ok=False)
     attempts = []
-    with RainWorldEnvironment(ENDPOINT) as env:
+    with RainWorldEnvironment(endpoint) as env:
         env.set_mode("training")
-        for i, (label, ctrl) in enumerate(controllers(c, mode, model)):
+        for i, (label, ctrl) in enumerate(controllers(c, mode, model, model_dir=model_dir)):
             d = run(env, c, real, ctrl)
             if hasattr(ctrl, "log"):
                 for step, info in zip(

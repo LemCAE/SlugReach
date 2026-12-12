@@ -287,6 +287,7 @@ def audit_all():
 
 def manifest():
     sources = catalogue.source_digests()
+    sources["experiments/records.py"] = catalogue.digest(Path("experiments/records.py"))
     for folder in ("experiments/phase3", "simulator/mod"):
         for path in Path(folder).iterdir():
             if path.suffix in (".py", ".cs", ".csproj", ".json"):

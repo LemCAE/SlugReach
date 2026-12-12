@@ -8,13 +8,15 @@ from pathlib import Path
 
 import numpy as np
 
+from experiments.records import jsonl
+
 from .core import ROOT, trials
 from .models import TIMING
 from .study import FIELD
 
 
 def rows(name):
-    return [json.loads(s) for s in (ROOT / name / "index.jsonl").read_text().splitlines()]
+    return list(jsonl(ROOT / name / "index.jsonl"))
 
 
 def hits(ds):

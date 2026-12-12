@@ -115,10 +115,13 @@ def data(n, only, extra):
     ]
 
 
-def fit(name, arm="local", seed=11, n=64, k=2, epochs=24, weighted=False, extra=None, only=None):
+def fit(name, arm="local", seed=11, n=64, k=2, epochs=24, weighted=False, extra=None, only=None,
+        *, model_dir=None):
     start = perf_counter()
     torch.manual_seed(seed)
     ds = data(n, only, extra)
+    if not ds:
+        raise ValueError("No successful demonstrations match the training selection")
     seq = [sequence(d, arm, k) for d in ds]
     size = seq[0][0].size(-1)
     net = Policy(size, arm)
@@ -143,8 +146,9 @@ def fit(name, arm="local", seed=11, n=64, k=2, epochs=24, weighted=False, extra=
         decisions=sum(len(t[1]) for t in seq),
         parameters=sum(p.numel() for p in net.parameters()),
     )
-    MODELS.mkdir(exist_ok=True, parents=True)
-    dest = MODELS / (name + ".pt")
+    model_dir = MODELS if model_dir is None else model_dir
+    model_dir.mkdir(exist_ok=True, parents=True)
+    dest = model_dir / (name + ".pt")
     curve = []
     elapsed = 0
     if dest.exists():
@@ -155,6 +159,7 @@ def fit(name, arm="local", seed=11, n=64, k=2, epochs=24, weighted=False, extra=
         opt.load_state_dict(old["opt"])
         torch.set_rng_state(old["rng"])
         curve, elapsed = old["curve"], old["seconds"]
+    meta = None
     for epoch in range(len(curve), epochs):
         total = correct = count = 0
         for ids in torch.randperm(len(seq)).split(16):
@@ -187,13 +192,22 @@ def fit(name, arm="local", seed=11, n=64, k=2, epochs=24, weighted=False, extra=
                 dest.with_suffix(".tmp"),
             )
             dest.with_suffix(".tmp").replace(dest)
-            dest.with_suffix(".json").write_text(json.dumps(meta))
             print(name, curve[-1], flush=True)
+            write_metadata(dest, meta)
+    if meta is None and dest.exists() and model_dir != MODELS:
+        write_metadata(dest, {key: old[key] for key in ("config", "curve", "seconds", "commit")})
     return net, config
 
 
-def load(name):
-    cp = torch.load(MODELS / (name + ".pt"), weights_only=True)
+def write_metadata(dest, meta):
+    temp = dest.with_suffix(".json.part")
+    temp.write_text(json.dumps(meta))
+    temp.replace(dest.with_suffix(".json"))
+
+
+def load(name, *, model_dir=None):
+    directory = MODELS if model_dir is None else model_dir
+    cp = torch.load(directory / (name + ".pt"), weights_only=True)
     cfg = cp["config"]
     if cfg["schema"] != SCHEMA or cfg["actions"] != learn.KEYS:
         raise ValueError(name)
@@ -220,15 +234,18 @@ class Control:
         return a
 
 
-def evaluate(name, split, filter_skills=None):
-    net, cfg = load(name)
+def evaluate(name, split, filter_skills=None, *, root=None, endpoint=None, model_dir=None):
+    net, cfg = load(name, model_dir=model_dir)
     k = cfg["k"]
     cases = [
         d["case"] for d in trials(split) if not filter_skills or d["case"]["skill"] in filter_skills
     ]
+    if not cases:
+        raise ValueError(f"No evaluation cases match {split}: {filter_skills}")
     if k != 2:
         cases = [dict(c, limit=c["limit"] * 2) for c in cases]
-    batch(name + "-" + split, cases, lambda c: Control(c, net, cfg), course, k)
+    batch(name + "-" + split, cases, lambda c: Control(c, net, cfg), course, k,
+          root=root, endpoint=endpoint)
 
 
 def screen():

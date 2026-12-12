@@ -107,18 +107,23 @@ def record(path, d):
     save(path, d)
 
 
-def index(folder):
-    dest = ROOT / folder
-    rows = [{k: v for k, v in d.items() if k not in ("initial", "steps")} for d in trials(folder)]
-    (dest / "index.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+def index(folder, *, root=None):
+    dest = (ROOT if root is None else root) / folder
+    rows = [{k: v for k, v in read(p).items() if k not in ("initial", "steps")}
+            for p in sorted(dest.glob("*.json.gz"))]
+    temp = dest / "index.part"
+    temp.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    temp.replace(dest / "index.jsonl")
     print(folder, sum(r["success"] for r in rows), len(rows), flush=True)
 
 
-def batch(folder, cases, factory, module=skills, k=2):
-    with RainWorldEnvironment(ENDPOINT) as env:
+def batch(folder, cases, factory, module=skills, k=2, *, root=None, endpoint=None):
+    dest = (ROOT if root is None else root) / folder
+    dest.mkdir(parents=True, exist_ok=True)
+    with RainWorldEnvironment(ENDPOINT if endpoint is None else endpoint) as env:
         env.set_mode("training")
         for i, c in enumerate(cases):
-            path = ROOT / folder / f"{i:04}-{c['skill']}.json.gz"
+            path = dest / f"{i:04}-{c['skill']}.json.gz"
             if path.exists():
                 old = read(path)
                 if old["case"] != c or old["k"] != k:
@@ -135,7 +140,7 @@ def batch(folder, cases, factory, module=skills, k=2):
             record(path, d)
             if i % 50 == 0:
                 print(folder, i, d["end"], flush=True)
-    index(folder)
+    index(folder, root=root)
 
 
 def baseline():
