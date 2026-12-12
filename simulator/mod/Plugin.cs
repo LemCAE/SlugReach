@@ -134,6 +134,7 @@ namespace SlugReach
         private Reply Status(bool observe = true) => new Reply
         {
             game_version = version, paused = paused, ready = ready && manager.currentMainLoop == lab, mode = mode,
+            digital_axes = reset?.digital_axes == true,
             state = ready && observe ? Observe() : null
         };
 
@@ -324,7 +325,14 @@ namespace SlugReach
             public override Player.InputPackage GetInput()
             {
                 Control a = owner.action;
-                return new Player.InputPackage(false, Options.ControlSetup.Preset.None, a.x, a.y, a.jump, a.throw_item, a.grab, false, false);
+                var input = new Player.InputPackage(false, Options.ControlSetup.Preset.None, a.x, a.y, a.jump, a.throw_item, a.grab, false, false);
+                if (owner.reset?.digital_axes == true)
+                {
+                    // RWInput derives both fields from the same keyboard axes.
+                    input.analogueDir = Vector2.ClampMagnitude(new Vector2(a.x, a.y), 1f);
+                    input.downDiagonal = a.y < 0 ? a.x : 0;
+                }
+                return input;
             }
         }
 

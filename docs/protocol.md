@@ -47,3 +47,7 @@ TCP 在 `127.0.0.1` 上监听。每行是 UTF-8 JSON，所有请求带 `schema=1
 `trials/<sha256>.json` 含数据版本、协议版本、游戏版本、采样规则、实验配置、初始状态、计划动作、逐步实测状态、事件、终止原因及目标结果。每步中可查 `requested` 和游戏实际的 `input`。相同地形共用 `terrain/<sha256>.json`，完整内容相同的试验共用一条记录。哈希以排序键、紧凑、ASCII 转义的 JSON 编码计算，不包含结尾换行。
 
 目标可以按头块所在格、房间或事件匹配。给出多项时同时满足才算触发。`target_triggered=false` 仅表示本次轨迹没有触发。没有配置目标时该值为 null。示例和 JSON Schema 位于 `datasets/`。
+
+## Phase 2 数字方向键
+
+`reset(digital_axes=True)` 要求游戏在该回合按原版键盘轴语义将 (x,y) 的向量模限制为 1，向下时将 downDiagonal 设为 x。返回同名标志确认，旧 Mod 不支持时 Python 报错。默认关闭以重放 E00。协议仍为 1，Phase 2 轨迹 native-v3 记录开关、逐决策请求及每个物理帧，native-v2 试跑使用旧输入。模型键序按投掷、拾取、x、y、跳跃依次嵌套，共 72 项，前 18 项保持 E00 的顺序。

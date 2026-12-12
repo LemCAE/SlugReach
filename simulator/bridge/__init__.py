@@ -87,7 +87,7 @@ class RainWorldEnvironment:
         """Select a generated room. reset() opens it and returns its first state."""
         self._room = room
 
-    def reset(self, *, character="Survivor", spawn="start", items=(), seed=0):
+    def reset(self, *, character="Survivor", spawn="start", items=(), seed=0, digital_axes=False):
         if self._room is None:
             raise ValueError("Select a room with load_room() first.")
         if type(seed) is not int or not -(2**31) <= seed < 2**31:
@@ -98,8 +98,12 @@ class RainWorldEnvironment:
             if type(x) is not int or type(y) is not int:
                 raise ValueError("Spawn coordinates must be integer room tiles.")
             payload = {"custom_spawn": True, "spawn_x": x, "spawn_y": y}
+        if digital_axes:
+            payload["digital_axes"] = True
         result = self._request("reset", room=self._room, character=character,
                                seed=seed, items=list(items), **payload)
+        if bool(result.get("digital_axes")) != digital_axes:
+            raise BridgeError("Input mode mismatch. Update the private lab Mod.")
         if not result["ready"] or result["state"] is None:
             raise BridgeError("Reset finished without a ready player.")
         self.last_reset_ms = result["elapsed_ms"]

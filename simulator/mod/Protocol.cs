@@ -18,7 +18,7 @@ namespace SlugReach
     public sealed class Request
     {
         [DataMember] public int schema, ticks, seed, spawn_x, spawn_y;
-        [DataMember] public bool custom_spawn, trace, profile;
+        [DataMember] public bool custom_spawn, trace, profile, digital_axes;
         [DataMember] public string token, op, mode, room, character;
         [DataMember] public string[] items;
         [DataMember] public Control action;
@@ -85,6 +85,7 @@ namespace SlugReach
         [DataMember] public int schema = 1, actual_ticks, render_calls, unity_frames, render_frames;
         [DataMember] public bool ok = true, ready, paused;
         [DataMember] public string error, game_version, mode, termination;
+        [DataMember(EmitDefaultValue = false)] public bool digital_axes;
         [DataMember] public float elapsed_ms, room_load_ms;
         [DataMember(EmitDefaultValue = false)] public ResetMetrics reset_metrics;
         [DataMember] public Observation state;

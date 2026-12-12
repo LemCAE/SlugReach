@@ -40,13 +40,14 @@ def head(s):
 def run(env, case, module, policy, *, k=2, budget=None):
     start = perf_counter()
     env.load_room(case["room"])
-    state = env.reset(spawn=tuple(case["spawn"]), seed=case["seed"], items=case.get("items", []))
+    state = env.reset(spawn=tuple(case["spawn"]), seed=case["seed"], items=case.get("items", []),
+                      digital_axes=True)
     if state["tick"] or state["room"] != case["room"] or state["character"] != "White" or state["dead"]:
         raise RuntimeError("Unexpected reset")
     terrain = json.dumps(env.terrain(), sort_keys=True).encode()
     digest = hashlib.sha256(terrain).hexdigest()
     data = dict(initial=state, case=case, steps=[], terrain=digest, k=k, commit=revision(),
-                game=env.status()["game_version"], mode="training", schema="native-v2")
+                game=env.status()["game_version"], mode="training", schema="native-v3", digital_axes=True)
     history = []
     elapsed = 0.
     hit = None
