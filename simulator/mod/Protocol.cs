@@ -51,6 +51,8 @@ namespace SlugReach
         [DataMember] public string room, character, body_mode, animation, thrown, throw_mode;
         [DataMember] public bool dead, shortcut, shortcut_enter, shortcut_exit, room_changed, has_water, malnourished;
         [DataMember] public float gravity, jump_boost, water_level, run_speed_factor, pole_climb_factor;
+        [DataMember] public float air_in_lungs, head_submersion;
+        [DataMember] public bool lungs_exhausted;
         [DataMember] public Control input, requested;
         [DataMember] public Chunk[] chunks;
         [DataMember] public string[] held;

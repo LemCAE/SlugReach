@@ -583,6 +583,8 @@ namespace SlugReach
                 body_mode = cat.bodyMode.value, animation = cat.animation.value, facing = cat.flipDirection,
                 input = applied, requested = action, gravity = (room ?? lab.cameras[0].room).gravity,
                 has_water = room?.water ?? false, water_level = room?.water == true ? room.FloatWaterLevel(cat.mainBodyChunk.pos) : 0,
+                air_in_lungs = cat.airInLungs, lungs_exhausted = cat.lungsExhausted,
+                head_submersion = cat.firstChunk.submersion,
                 dead = cat.dead, stun = cat.stun, malnourished = cat.Malnourished,
                 shortcut = cat.inShortcut, shortcut_enter = cat.inShortcut && !lastShortcut,
                 shortcut_exit = !cat.inShortcut && lastShortcut, room_changed = lastRoom != null && lastRoom != currentRoom,

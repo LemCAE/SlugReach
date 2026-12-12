@@ -30,6 +30,9 @@ def replay_frame(frame, decision, events, action=None):
         "events": events,
         "chunks": chunks,
         "water": frame["water_level"] if frame["has_water"] else None,
+        "air": frame.get("air_in_lungs"),
+        "exhausted": frame.get("lungs_exhausted"),
+        "submersion": frame.get("head_submersion"),
     }
 
 
@@ -55,8 +58,12 @@ def load_data(folders):
             for step in trial["steps"]:
                 for frame in step["frames"]:
                     events = [e for e in step["events"] if frame is not None and e["tick"] == frame["tick"]]
-                    frames.append(replay_frame(frame, step["decision"], events, step["action"]))
+                    point = replay_frame(frame, step["decision"], events, step["action"])
+                    if "control" in step:
+                        point["control"] = step["control"]
+                    frames.append(point)
             recordings.append({
+                "failure": trial.get("diagnostic", {}).get("labels", []),
                 "group": folder, "method": trial.get("method", ""), "case": case, "layer": key, "frames": frames, "gravity": gravity,
                 **{key: trial[key] for key in ("index", "end", "success", "success_tick")},
             })
@@ -87,6 +94,7 @@ button:focus-visible,select:focus-visible,input:focus-visible { outline:2px soli
 button:disabled,select:disabled { opacity:.5 }
 canvas { width:100%; height:auto; display:block; background:#18232e; outline:1px solid #455565 }
 #seek { flex:1 1 200px; accent-color:#66dfd2 }
+#keys { width:100%; height:62px }
 #tick { min-width:12em; font-variant-numeric:tabular-nums }
 .muted,.legend { color:#adc0ce; font-size:13px }
 #status { min-height:1.5em }
@@ -104,6 +112,8 @@ article div { white-space:pre-wrap; overflow-wrap:anywhere; font-variant-numeric
 <h1>SlugReach 实机回放</h1>
 <div class="toolbar">
   <label>组别 <select id="group"></select></label>
+  <label>诊断 <select id="failure"><option value="">全部</option></select></label>
+  <label>叠加 <select id="overlay"></select></label>
   <label>结果 <select id="result"><option value="">全部</option><option value="true">成功</option><option value="false">失败</option></select></label>
   <label>试验 <select id="trial"></select></label>
   <label>势场 <select id="layer"><option value="">关闭</option><option>D0</option><option>D8</option><option selected>D9</option></select></label>
@@ -111,6 +121,7 @@ article div { white-space:pre-wrap; overflow-wrap:anywhere; font-variant-numeric
 </div>
 <div id="status"></div>
 <canvas id="map" role="img" aria-label="房间地形、双质点轨迹与势场"></canvas>
+<canvas id="keys" width="1100" height="62" aria-label="跳跃拾取投掷的按住时段和当前帧"></canvas>
 <div class="legend">
   <span style="--key:#ffcc78">头块</span><span style="--key:#8e9dff">后块</span>
   <span style="--key:#79dba7">目标格</span><span style="--key:#9eacbc">杆件</span>
@@ -123,6 +134,7 @@ article div { white-space:pre-wrap; overflow-wrap:anywhere; font-variant-numeric
 </div>
 <div id="details">
   <article><h2>按键</h2><div id="input"></div></article>
+  <article><h2>控制与诊断</h2><div id="control"></div></article>
   <article><h2>游戏状态</h2><div id="state"></div></article>
   <article><h2>双质点（游戏单位）</h2><div id="chunks"></div></article>
 </div>
@@ -139,9 +151,11 @@ const size = 20, colors = ["#ffcc78", "#8e9dff"];
 let rows, selected, timer = null, height;
 
 for (const name of new Set(data.trials.map(t => t.group))) group.add(new Option(name, name));
+for (const label of new Set(data.trials.flatMap(t => t.failure))) get("failure").add(new Option(label,label));
 
 function filterTrials() {
   rows = data.trials.filter(t => t.group === group.value &&
+    (!get("failure").value || t.failure.includes(get("failure").value)) &&
     (result.value === "" || String(t.success) === result.value));
   trial.replaceChildren(...rows.map((t, i) =>
     new Option(String(t.index).padStart(3, "0") + " · " + [t.case.source, t.case.skill, t.method].filter(Boolean).join(" · ") + (t.success ? " ✓" : " ×"), i)));
@@ -156,6 +170,12 @@ function selectTrial() {
   seek.value = 0;
   seek.max = selected ? selected.frames.length - 1 : 0;
   const t = selected;
+  get("overlay").replaceChildren(new Option("关闭",""));
+  if (t) data.trials.forEach((other,i) => {
+    if (other !== t && other.case.room===t.case.room && other.case.seed===t.case.seed &&
+        String(other.case.goal)===String(t.case.goal))
+      get("overlay").add(new Option(other.group+" "+other.method,i));
+  });
   get("status").textContent = t ?
     t.case.room + " · 种子 " + t.case.seed + " · 重力 " + t.gravity + " · " +
     (t.success ? "成功，第 " + t.success_tick + " 步达成" : "失败 · " + t.end) : "当前筛选无试验";
@@ -215,9 +235,9 @@ function line(context, ax, ay, bx, by) {
   context.stroke();
 }
 
-function track(frames, end, chunk, opacity) {
+function track(frames, end, chunk, opacity, color=colors[chunk]) {
   ctx.beginPath();
-  ctx.strokeStyle = colors[chunk];
+  ctx.strokeStyle = color;
   ctx.globalAlpha = opacity;
   ctx.lineWidth = 2;
   let continuing = false;
@@ -243,10 +263,45 @@ function render() {
   back.disabled = !selected || i === 0;
   next.disabled = !selected || i === maximum;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const bars = get("keys").getContext("2d");
+  bars.clearRect(0,0,1100,62);
   ctx.drawImage(ground, 0, 0);
-  for (const id of ["tick", "input", "state", "chunks"]) get(id).textContent = "";
+  for (const id of ["tick", "input", "state", "chunks","control"]) get(id).textContent = "";
   if (!selected) return;
   const frames = selected.frames, frame = frames[i];
+  const width = 1030/frames.length;
+  bars.font="13px system-ui";
+  ["jump","grab","throw_item"].forEach((key,row)=>{
+    bars.fillStyle="#c7d4e3";
+    bars.fillText(["跳跃","拾取","投掷"][row],10,16+20*row);
+    bars.fillStyle=["#ffcc78","#8e9dff","#79dba7"][row];
+    frames.forEach((f,j)=>{if(f.input?.[key]) bars.fillRect(60+j*width,4+20*row,width+.4,14)});
+  });
+  bars.fillStyle="#ffffff";
+  bars.fillRect(60+i*width,0,2,62);
+  const overlay = data.trials[get("overlay").value];
+  if (overlay) {
+    ctx.setLineDash([6,4]);
+    track(overlay.frames,overlay.frames.length-1,0,.85,"#ffffff");
+    ctx.setLineDash([]);
+  }
+  const ctrl = frame.control || {};
+  if (ctrl.target) {
+    ctx.strokeStyle="#fb79ba";
+    ctx.strokeRect(ctrl.target[0]*20,mapY((ctrl.target[1]+1)*20),20,20);
+  }
+  const prev = frames[i-1]?.requested || {};
+  const changes = ["jump","grab","throw_item"].filter(k=>!!prev[k]!==!!frame.requested?.[k])
+    .map(k=>k+(frame.requested[k]?" ↓":" ↑"));
+  get("control").textContent = [
+    selected.failure.join(" / "),changes.join(" "),
+    ctrl.skill,ctrl.reason,ctrl.target && "局部目标 "+ctrl.target,
+    ctrl.soft && "软预算 "+ctrl.soft+" · 剩余 "+ctrl.remaining,
+    ctrl.confidence && "动作概率 "+ctrl.confidence.toFixed(3),
+    ctrl.candidates?.length && JSON.stringify(ctrl.candidates),
+    frame.air!=null && "气量 "+frame.air.toFixed(3)+" · 浸没 "+frame.submersion.toFixed(2)+(frame.exhausted?" · 耗尽":""),
+    frame.water!=null && frame.chunks && "头块深度 "+((frame.water-frame.chunks[0][1])/20).toFixed(2)+" 格"
+  ].filter(Boolean).join("\\n");
   if (frame.water !== null && frame.water !== undefined) {
     ctx.fillStyle = "rgba(48,106,222,.22)";
     ctx.fillRect(0, mapY(frame.water), canvas.width, frame.water);
@@ -324,6 +379,8 @@ back.onclick = () => { stop(); step(-1); };
 next.onclick = () => { stop(); step(1); };
 seek.oninput = () => { stop(); render(); };
 group.onchange = result.onchange = filterTrials;
+get("failure").onchange = filterTrials;
+get("overlay").onchange = render;
 trial.onchange = selectTrial;
 layer.onchange = buildMap;
 filterTrials();

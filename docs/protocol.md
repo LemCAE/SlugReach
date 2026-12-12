@@ -36,6 +36,7 @@ TCP 在 `127.0.0.1` 上监听。每行是 UTF-8 JSON，所有请求带 `schema=1
 | 道具 | `held` 是两个手位的类型，空字符串表示空位。`thrown` 和 `throw_mode` 在实际调用投掷并进入 Thrown 时记录 |
 | 角色与环境 | `dead`、`stun`、`malnourished`、`run_speed_factor`、`pole_climb_factor`、`throwing_skill`、`gravity`、`has_water`、角色位置处的 `water_level` |
 | 实验字段和推导 | `tick` 是重置后的实验步号，从 0 开始。`requested` 是外部请求输入。`shortcut` 来自游戏，`shortcut_enter`、`shortcut_exit`、`room_changed` 由相邻物理步比较 |
+| Phase 3 水域观测 | `air_in_lungs`、`lungs_exhausted` 和 `head_submersion` 分别原样读取 Player 气量、耗尽标志和前块浸没比例。旧版 schema 1 不带这些键。不能把缺失值当作 0。 |
 | 当前缺失 | 出口目标节点 ID、管道内完整位置、物品飞行轨迹、DLC 全部能力计时、环境物体的完整状态 |
 
 房间坐标原点在左下，1 格等于 20 游戏单位。速度单位为每游戏物理步。接触向量直接来自身体块，例如 `contact_y=-1` 表示下方接触。无水时水位填 0，解释时同时检查 `has_water`。
