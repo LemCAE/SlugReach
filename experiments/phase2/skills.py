@@ -79,10 +79,12 @@ def _build(directory, skill, i):
         fill(start[0]-2, 6, 21, 1, "0,2")
         goal[:] = [edge+1, 6]
     elif skill == "beamgap":
+        case["limit"] = 95
         fill(start[0]-2, 6, distance+2, 1, "0,2")
         fill(edge+width, 6, 7, 1, "0,2")
         goal[:] = [edge+width+1, 6]
     elif skill == "cross":
+        case["limit"] = 95
         fill(start[0]-2, 6, distance+2, 1, "0,2")
         fill(edge, 4, 1, 14, "0,1")
         goal[:] = [edge, 10]
@@ -194,6 +196,10 @@ def teacher(case, state, history):
     if skill in ("beam", "cross", "beamgap"):
         return action(d if beam else 0, 0 if beam else 1, not beam and n % 16 < 4)
     if skill == "wall":
+        if n < 6:
+            return action(y=1)
+        if n < 9:
+            return action(1, jump=True)
         wall = state["can_wall_jump"]
         if wall and since > 2:
             return action(1 if wall > 0 else -1, jump=True)
@@ -205,7 +211,7 @@ def teacher(case, state, history):
             return action()
         if x < edge+5:
             diff = edge+.5-x
-            return action(0 if abs(diff-vx*.08) < .6 else (1 if diff > 0 else -1),
+            return action(0 if abs(diff-vx*.08) < .32 else (1 if diff > 0 else -1),
                           -1 if abs(diff) < 1.3 else 0)
         return action(d)
     if skill == "flip":
