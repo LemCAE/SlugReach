@@ -48,7 +48,7 @@ class TimedBridge(RainWorldEnvironment):
                    actual_ticks=result["actual_ticks"], elapsed_ms=result["elapsed_ms"],
                    profile=result.get("profile"))
         if op == "reset":
-            row.update(room=payload["room"], room_load_ms=result["room_load_ms"],
+            row.update(metrics=result.get("reset_metrics"), room=payload["room"], room_load_ms=result["room_load_ms"],
                        reset_kind=result.get("reset_kind", "hard"))
         self.samples[self.phase].append(row)
         self.raw.write(json.dumps(row, separators=(",", ":")) + "\n")
@@ -275,7 +275,7 @@ def soak(bridge, live, args):
     live.phase("soak", f"{args.seconds}s; 24 STEP-2 per reset; cross-room every 10 episodes; seed=42")
     start = last = time.perf_counter()
     resets = ticks = decisions = 0
-    last_decisions = 0
+    last_decisions = last_row = 0
     resources = []
     reference = {}
     game.cpu_percent()
@@ -299,7 +299,8 @@ def soak(bridge, live, args):
             assert trace == reference.setdefault(room, trace), (room, resets)
             now = time.perf_counter()
             if now-last >= 6:
-                step_ms = [r["wall_ms"] for r in bridge.samples["soak"] if r["op"] == "step"]
+                step_ms = [r["wall_ms"] for r in bridge.samples["soak"][last_row:] if r["op"] == "step"]
+                last_row = len(bridge.samples["soak"])
                 resource = dict(seconds=now-start, resets=resets, decisions=decisions, ticks=ticks,
                                 decisions_s=(decisions-last_decisions)/(now-last),
                                 game_cpu_pct=game.cpu_percent(), python_cpu_pct=client.cpu_percent(),
@@ -430,9 +431,10 @@ def compare_runs(before, after):
     print(json.dumps(result, indent=2), flush=True)
 
 
-def main():
+def main(*, recorder=None, extra_stages=None):
+    extra_stages = extra_stages or {}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("micro", "workloads", "inference", "soak", "reset_checks", "compare"))
+    parser.add_argument("stage", choices=("micro", "workloads", "inference", "soak", "reset_checks", "compare", *extra_stages))
     parser.add_argument("--endpoint", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--before", type=Path)
@@ -456,9 +458,13 @@ def main():
     live.phase(args.stage, f"endpoint={args.endpoint}; profiling={args.profile}; PID={os.getpid()}")
     try:
         with (args.out / f"{args.stage}-requests.jsonl").open("w", encoding="utf-8", buffering=1) as raw:
-            with TimedBridge(args.endpoint, raw, args.profile) as bridge:
+            client = (recorder(args.endpoint, raw, args.profile, live) if recorder
+                      else TimedBridge(args.endpoint, raw, args.profile))
+            with client as bridge:
                 bridge.set_mode("training")
-                if args.stage == "micro":
+                if args.stage in extra_stages:
+                    result = extra_stages[args.stage](bridge, live, args)
+                elif args.stage == "micro":
                     result = micro(bridge, live, args.samples)
                 elif args.stage == "workloads":
                     result = workloads(bridge, live, args)

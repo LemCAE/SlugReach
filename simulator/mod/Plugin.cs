@@ -36,7 +36,12 @@ namespace SlugReach
         private string thrown, throwMode, lastRoom;
         private bool lastShortcut;
         private int lastDisconnect, originalFrameRate, originalVSync;
-        private bool legacyTiming;
+        private bool legacyTiming, retainLabels, slowLoad;
+        private static readonly System.Reflection.FieldInfo UpdateSignal = typeof(Futile).GetField(
+            "SignalUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        private ResetMetrics metrics;
+        private int serial;
+        private readonly Queue<(WeakReference room, WeakReference player)> retired = new Queue<(WeakReference, WeakReference)>();
 
         private void Awake()
         {
@@ -47,6 +52,8 @@ namespace SlugReach
             version = File.ReadAllText(Path.Combine(Application.streamingAssetsPath, "GameVersion.txt")).Trim();
             if (version != "v1.11.8")
                 throw new InvalidOperationException("SlugReach was built for Rain World v1.11.8.");
+            retainLabels = Environment.GetEnvironmentVariable("SLUGREACH_RETAIN_LABELS") == "1";
+            slowLoad = Environment.GetEnvironmentVariable("SLUGREACH_LOAD_60") == "1";
             legacyTiming = Environment.GetEnvironmentVariable("SLUGREACH_LEGACY_TIMING") == "1";
             transport = new Transport(int.Parse(Environment.GetEnvironmentVariable("SLUGREACH_PORT") ??
                 "27844", CultureInfo.InvariantCulture), token, version);
@@ -55,6 +62,8 @@ namespace SlugReach
             Application.runInBackground = true;
             On.ProcessManager.Update += ManagerUpdate;
             On.MainLoopProcess.RawUpdate += Loop;
+            On.AssetManager.HardCleanFutileAssets += Clean;
+            On.RainWorldGame.ShutDownProcess += Shutdown;
             On.RainWorldGame.ctor += CreateGame;
             On.ArenaGameSession.SpawnPlayers += Spawn;
             On.CompetitiveGameSession.Initiate += InitiateArena;
@@ -70,6 +79,8 @@ namespace SlugReach
             if (transport == null) return;
             On.ProcessManager.Update -= ManagerUpdate;
             On.MainLoopProcess.RawUpdate -= Loop;
+            On.AssetManager.HardCleanFutileAssets -= Clean;
+            On.RainWorldGame.ShutDownProcess -= Shutdown;
             On.RainWorldGame.ctor -= CreateGame;
             On.ArenaGameSession.SpawnPlayers -= Spawn;
             On.CompetitiveGameSession.Initiate -= InitiateArena;
@@ -210,6 +221,8 @@ namespace SlugReach
             if (request.items.Length > 2 || Array.Exists(request.items, s => s != "spear" && s != "rock"))
                 throw new ArgumentException("Specify up to two items: spear or rock.");
 
+            metrics = pending.Profile ? new ResetMetrics { id = ++serial } : null;
+            if (metrics != null) UnityEngine.Debug.Log("SlugReach reset " + serial);
             config = roomConfig;
             reset = request;
             ready = false;
@@ -227,14 +240,49 @@ namespace SlugReach
                 mode == "training" && !legacyTiming ? 0.001f : 0.05f);
         }
 
+        private void Shutdown(On.RainWorldGame.orig_ShutDownProcess orig, RainWorldGame game)
+        {
+            if (game != lab) { orig(game); return; }
+            var timer = Stopwatch.StartNew();
+            if (metrics != null)
+            {
+                if (retired.Count == 128) retired.Dequeue();
+                retired.Enqueue((new WeakReference(Cat?.room), new WeakReference(Cat)));
+            }
+            orig(game);
+            // Native shutdown hides these debug labels but leaves them parented to the global stage.
+            var map = game.abstractSpaceVisualizer;
+            int before = Futile.stage.GetChildCount();
+            if (!retainLabels)
+            {
+                game.console?.infoText?.RemoveFromContainer();
+                map?.infoText?.RemoveFromContainer();
+                if (map?.communityLabels != null)
+                    foreach (var label in map.communityLabels) label?.RemoveFromContainer();
+            }
+            if (metrics != null)
+            {
+                metrics.removed = before - Futile.stage.GetChildCount();
+                metrics.shutdown_ms = timer.Elapsed.TotalMilliseconds;
+            }
+        }
+
+        private void Clean(On.AssetManager.orig_HardCleanFutileAssets orig)
+        {
+            if (!transitioning || metrics == null) { orig(); return; }
+            var timer = Stopwatch.StartNew();
+            orig();
+            metrics.clean_ms = timer.Elapsed.TotalMilliseconds;
+        }
+
         private void CreateGame(On.RainWorldGame.orig_ctor orig, RainWorldGame self, ProcessManager process)
         {
             if (!transitioning) { orig(self, process); return; }
             lab = self;
             loading = Stopwatch.StartNew();
             QualitySettings.vSyncCount = 0;
-            // Room preprocessing and native arena creation still run with the original loading cadence.
-            Application.targetFrameRate = NormalFrameRate;
+            Application.targetFrameRate = mode == "training" && !legacyTiming && !slowLoad
+                ? TrainingFrameRate : NormalFrameRate;
             OnDemandRendering.renderFrameInterval = 1;
             UnityEngine.Random.InitState(reset.seed);
             var setup = new ArenaSetup.GameTypeSetup();
@@ -247,6 +295,7 @@ namespace SlugReach
             process.arenaSitting.levelPlaylist.Add(reset.room);
             process.arenaSitting.AddPlayerWithClass(0, new SlugcatStats.Name(reset.character));
             orig(self, process);
+            if (metrics != null) metrics.construct_ms = loading.Elapsed.TotalMilliseconds;
             awaitingConstruction = false;
         }
 
@@ -258,7 +307,9 @@ namespace SlugReach
         private string FindRoomFile(On.WorldLoader.orig_FindRoomFile orig, string name, bool url, string suffix, bool warn)
         {
             if (reset != null && string.Equals(reset.room, name, StringComparison.OrdinalIgnoreCase) &&
-                (suffix == ".txt" || suffix == "_1.png"))
+                (suffix == ".txt" || suffix == "_1.png" ||
+                 (reset.room.StartsWith("LAB_P02_", StringComparison.OrdinalIgnoreCase) &&
+                  (suffix == "_2.png" || suffix == "_3.png" || suffix == "_4.png"))))
             {
                 string path = Path.Combine(rooms, reset.room + suffix);
                 return url ? "file:///" + path.Replace('\\', '/') : path;
@@ -295,6 +346,7 @@ namespace SlugReach
             UnityEngine.Random.InitState(reset.seed);
             lab.evenUpdate = false;
             room.gravity = config.gravity;
+            var spawnTimer = Stopwatch.StartNew();
             var location = new WorldCoordinate(room.abstractRoom.index, reset.spawn_x, reset.spawn_y, -1);
             var creature = new AbstractCreature(lab.world, StaticWorld.GetCreatureTemplate("Slugcat"), null, location, new EntityID(-1, 0));
             var character = new SlugcatStats.Name(reset.character);
@@ -316,6 +368,7 @@ namespace SlugReach
                 item.RealizeInRoom();
                 cat.SlugcatGrab(item.realizedObject, i);
             }
+            if (metrics != null) metrics.spawn_ms = spawnTimer.Elapsed.TotalMilliseconds;
         }
 
         private void BeginStep(Request request)
@@ -359,6 +412,28 @@ namespace SlugReach
                     var status = Status();
                     status.elapsed_ms = (float)operation.Elapsed.TotalMilliseconds;
                     status.room_load_ms = (float)loading.Elapsed.TotalMilliseconds;
+                    if (metrics != null)
+                    {
+                        metrics.managed = GC.GetTotalMemory(false);
+                        metrics.allocated = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
+                        metrics.collections = GC.CollectionCount(0);
+                        metrics.rooms = lab.world.activeRooms.Count;
+                        metrics.stage = Futile.stage.GetChildCount();
+                        metrics.loading = lab.world.loadingRooms.Count;
+                        metrics.unloading = lab.world.unloadingRooms.Count;
+                        metrics.listeners = UpdateSignal == null ? -1 :
+                            (UpdateSignal.GetValue(Futile.instance) as Delegate)?.GetInvocationList().Length ?? 0;
+                        metrics.side = manager.sideProcesses.Count;
+                        metrics.clock = lab.clock;
+                        metrics.tracked = retired.Count;
+                        foreach (var old in retired)
+                        {
+                            if (old.room.IsAlive) metrics.old_rooms++;
+                            if (old.player.IsAlive) metrics.old_players++;
+                        }
+                        status.reset_metrics = metrics;
+                        metrics = null;
+                    }
                     ApplyMode();
                     Complete(status);
                 }

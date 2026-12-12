@@ -22,6 +22,10 @@ TCP 在 `127.0.0.1` 上监听。每行是 UTF-8 JSON，所有请求带 `schema=1
 
 请求可以携带 `profile: true` 取得回复的 `profile`。服务器按接收剩余请求行、JSON 解析、排队、主线程处理和回复序列化分段计时。物理与观测耗时是主线程段的子项。发包、唤醒及本机 TCP 的剩余开销可用 Python 同一进程的收发时长减去服务器各段总和估计。服务器统计处理段内第 0 代 GC 次数。普通客户端无需启用计时。
 
+开启计时的 RESET 另返回 `reset_metrics`。`id` 是本进程内带计时的重置序号，对应 Unity 日志的 `SlugReach reset N`。`shutdown_ms`、`clean_ms`、`construct_ms`、`spawn_ms` 分别计量旧游戏退出、资源清理调用、新游戏构造和实验角色生成。`clean_ms` 只覆盖同步调用，Unity 日志另记资源卸载的 MarkObjects。各段有包含关系，不能直接相加。
+
+`managed` 和 `allocated` 分别为托管堆读数和 Unity 分配器已分配字节数，`collections` 为进程累计第 0 代回收计数。`stage`、`removed`、`listeners` 为舞台直接子节点数、本次移除数、Futile SignalUpdate 订阅数（无法读取时为 -1）。`rooms`、`loading`、`unloading`、`side` 为活动房间、加载与卸载队列、附属进程计数。`clock` 为出生时游戏时钟。`tracked` 为最近最多 128 组带计时的退出样本，`old_rooms` 和 `old_players` 是其中仍可通过弱引用访问的对象数，统计不会主动触发 GC。
+
 ## 观测
 
 | 分类 | 字段与含义 |

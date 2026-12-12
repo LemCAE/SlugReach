@@ -71,12 +71,22 @@ namespace SlugReach
     }
 
     [DataContract]
+    public sealed class ResetMetrics
+    {
+        [DataMember] public int stage, removed, loading, unloading, listeners;
+        [DataMember] public int id, rooms, side, tracked, old_rooms, old_players, collections, clock;
+        [DataMember] public long managed, allocated;
+        [DataMember] public double shutdown_ms, clean_ms, construct_ms, spawn_ms;
+    }
+
+    [DataContract]
     public sealed class Reply
     {
         [DataMember] public int schema = 1, actual_ticks, render_calls, unity_frames, render_frames;
         [DataMember] public bool ok = true, ready, paused;
         [DataMember] public string error, game_version, mode, termination;
         [DataMember] public float elapsed_ms, room_load_ms;
+        [DataMember(EmitDefaultValue = false)] public ResetMetrics reset_metrics;
         [DataMember] public Observation state;
         [DataMember] public Observation[] frames;
         [DataMember] public TickEvent[] events;
