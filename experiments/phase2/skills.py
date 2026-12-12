@@ -18,16 +18,16 @@ def cases(directory: Path, split: str):
     return tasks
 
 
-def _build(directory, skill, i):
-    edge = 17 + i
-    distance = (5, 7, 4, 6, 5, 8, 6)[i]
-    width = (2, 3, 4, 5, 3, 4, 3)[i]
+def _build(directory, skill, i, *, geometry=None, name=None, gravity=None, pole_height=15):
+    edge, distance, width = geometry or (17+i, (5, 7, 4, 6, 5, 8, 6)[i], (2, 3, 4, 5, 3, 4, 3)[i])
     start = [edge-distance, 4]
     goal = [edge+width+2, 5]
-    room = f"LAB_S2_{skill.upper()}_{i}"
+    room = name or f"LAB_S2_{skill.upper()}_{i}"
     case = dict(skill=skill, room=room, spawn=start, goal=goal, seed=731+i,
                 limit=65, edge=edge, width=width)
-    path = generate(directory, room, "flat", gravity={"low": .45, "zero": 0}.get(skill, 1))
+    if gravity is None:
+        gravity = {"low": .45, "zero": 0}.get(skill, 1)
+    path = generate(directory, room, "flat", gravity=gravity)
     lines = path.read_text(encoding="ascii").splitlines()
     cells = lines[11].split("|")
 
@@ -65,14 +65,14 @@ def _build(directory, skill, i):
         start[1] += height
         goal[0] = edge + (6 if skill == "roll" else 3)
     elif skill in ("pole", "descend", "transfer"):
-        fill(edge, 4, 1, 15, "0,1")
+        fill(edge, 4, 1, pole_height, "0,1")
         goal[:] = [edge, 9+width]
         if skill == "descend":
             start[0] = edge
             case["prefix"] = [[{"y": 1}, 72+width]]
             goal[1] = 7
         if skill == "transfer":
-            fill(edge+width, 4, 1, 15, "0,1")
+            fill(edge+width, 4, 1, pole_height, "0,1")
             goal[0] += width
             case["limit"] = 90
     elif skill == "beam":
