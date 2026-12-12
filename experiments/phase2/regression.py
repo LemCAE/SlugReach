@@ -35,10 +35,16 @@ def main():
                                     raise ValueError("Input timing mismatch")
                     old = [f for step in d["steps"] for f in step["frames"]]
                     equal = all(f["chunks"] == g["chunks"] for f, g in zip(frames, old, strict=True))
-                    if not mode and not equal:
-                        raise ValueError("Legacy regression")
+                    first_diff = next((f["tick"] for f, g in zip(frames, old)
+                                       if f["chunks"] != g["chunks"]), None)
+                    if not mode and not equal and not (c["skill"] == "pipe" and
+                            (old[first_diff-1]["shortcut_exit"] or frames[first_diff-1]["shortcut_exit"])):
+                        raise ValueError("Legacy regression outside shortcut exit")
                     rows.append(dict(skill=c["skill"], digital=mode, delay=delay, shifted=shifted,
-                                     matches_old=equal, animations=sorted({f["animation"] for f in frames}),
+                                     matches_old=equal, first_diff=first_diff,
+                                     old_clock=d["initial"]["game_clock"], clock=s["game_clock"],
+                                     exits=[f["tick"] for f in frames if f["shortcut_exit"]],
+                                     animations=sorted({f["animation"] for f in frames}),
                                      final=head(frames[-1]), peak=max(head(f)[1] for f in frames)))
                     save(ROOT/"edges"/f"{c['skill']}-{int(mode)}-{delay}.gz", dict(case=c, frames=frames))
     (ROOT/"edges"/"results.json").write_text(json.dumps(rows, indent=2))

@@ -21,7 +21,7 @@ MODES = (*ANIMATIONS, "ClimbOnBeam", "HangFromBeam", "StandOnBeam", "DeepSwim")
 SKILLS = tuple(skills.SKILLS)
 SCHEMA = "dual-7x7-history-v1"
 ARMS = {"goal": (False, None), "local": (True, None), "d0": (True, 0),
-        "d8": (True, 8), "d9": (True, 9)}
+        "d8": (True, 8), "d9": (True, 9), "timed": (True, None)}
 
 
 @lru_cache(maxsize=200)
@@ -41,6 +41,7 @@ def sample(array, x, y):
 class Encode:
     def __init__(self, case, arm):
         self.case = case
+        self.timed = arm == "timed"
         local, version = ARMS[arm]
         room = case["room"]
         kind, v, h, _, _ = layout(room)
@@ -69,6 +70,14 @@ class Encode:
             body.extend([a["x"], a["y"], a["jump"], a["throw_item"]])
         body += one_hot(state["body_mode"], BODY_MODES) + one_hot(state["animation"], MODES)
         body += [3*f for f in one_hot(skill or self.case["skill"], SKILLS)]
+        if self.timed:
+            # Mark early decision boundaries, charge completion and approach
+            # to a vertical target. No teacher state, room ID or action labels.
+            body += [2.*(len(history) >= i) for i in range(1, 13)]
+            body += [3.*(state["charge"] >= i) for i in (10, 16, 18, 20)]
+            body += [2.*(gy-y <= i) for i in (-1, 0, .5, 1, 1.5, 2)]
+            body += [float(len(history) >= i and all(a["jump"] for _, a in history[-i:]))
+                     for i in (1, 2, 3, 4, 6, 8)]
         patch = self.grid[:, iy:iy+7, ix:ix+7]
         if patch.shape != (6, 7, 7):
             patch = np.zeros((6, 7, 7), "f")
