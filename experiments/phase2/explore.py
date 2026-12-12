@@ -5,14 +5,12 @@ import json
 import math
 from time import perf_counter
 
-import numpy as np
-
 from simulator.bridge import RainWorldEnvironment
 from . import real, skills
 from .learn import controller, layout, load, potential, sample
 from .native import ENDPOINT, ROOT, ROOMS, head, read, run, save
 
-METHODS = ("rule", "direct", "field", "search0", "search8", "search9", "hybrid")
+METHODS = ("rule", "direct", "field", "timed", "search0", "search8", "search9", "hybrid")
 
 
 def steer(delta):
@@ -118,8 +116,8 @@ def attempts(method, case, models):
     if method == "rule":
         yield "rule", real.teacher if "source" in case else skills.teacher
         return
-    if method in ("field", "direct", "hybrid"):
-        net, meta = models["field" if method != "direct" else "direct"]
+    if method in ("field", "direct", "timed", "hybrid"):
+        net, meta = models["field" if method == "hybrid" else method]
         yield meta["name"], controller(net, meta["arm"], case, select)
     if method.startswith("search") or method == "hybrid":
         version = 9 if method == "hybrid" else int(method[-1])
@@ -128,7 +126,7 @@ def attempts(method, case, models):
 
 
 def explore(folder, tasks, methods, direct, field):
-    models = {"direct": load(direct), "field": load(field)}
+    models = {"direct": load(direct), "field": load(field), "timed": load("timed11")}
     dest = ROOT/folder
     dest.mkdir(parents=True, exist_ok=True)
     records = []
@@ -148,7 +146,7 @@ def explore(folder, tasks, methods, direct, field):
                             raise ValueError("Stale trial "+str(path))
                     else:
                         d = run(env, task, module, policy)
-                        d.update(option=option, method=method)
+                        d.update(option=option, method=method, index=len(records)*3+n)
                         save(path, d)
                     if module is real:
                         real.audit(d)

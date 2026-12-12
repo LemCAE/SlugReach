@@ -6,6 +6,13 @@ from .suite import SEEDS
 
 
 def run(stage):
+    if stage == "extend":
+        for version in (None, 9):
+            name = "long-"+("none" if version is None else "9")
+            rl.train(name, "local11", version, rounds=8,
+                     resume=(ROOT/"models"/(name+".pt")).is_file())
+            learn.evaluate(name, "test", rl.COURSE)
+        return
     # Size the first screen for sensitivity to shaping, not convergence.
     if stage == "screen":
         groups = [(11, "local", v, False) for v in (None, 0, 2, 7, 8, 9)]
@@ -21,5 +28,5 @@ def run(stage):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("screen", "repeat"))
+    parser.add_argument("stage", choices=("screen", "repeat", "extend"))
     run(parser.parse_args().stage)

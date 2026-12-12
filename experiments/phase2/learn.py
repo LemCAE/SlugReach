@@ -21,7 +21,7 @@ MODES = (*ANIMATIONS, "ClimbOnBeam", "HangFromBeam", "StandOnBeam", "DeepSwim")
 SKILLS = tuple(skills.SKILLS)
 SCHEMA = "dual-7x7-history-v1"
 ARMS = {"goal": (False, None), "local": (True, None), "d0": (True, 0),
-        "d8": (True, 8), "d9": (True, 9), "timed": (True, None)}
+        "d8": (True, 8), "d9": (True, 9), "timed": (True, None), "padded": (True, None)}
 
 
 @lru_cache(maxsize=200)
@@ -42,6 +42,7 @@ class Encode:
     def __init__(self, case, arm):
         self.case = case
         self.timed = arm == "timed"
+        self.padded = arm == "padded"
         local, version = ARMS[arm]
         room = case["room"]
         kind, v, h, _, _ = layout(room)
@@ -78,6 +79,8 @@ class Encode:
             body += [2.*(gy-y <= i) for i in (-1, 0, .5, 1, 1.5, 2)]
             body += [float(len(history) >= i and all(a["jump"] for _, a in history[-i:]))
                      for i in (1, 2, 3, 4, 6, 8)]
+        if self.padded:
+            body += [0.]*28
         patch = self.grid[:, iy:iy+7, ix:ix+7]
         if patch.shape != (6, 7, 7):
             patch = np.zeros((6, 7, 7), "f")

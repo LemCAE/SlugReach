@@ -71,8 +71,12 @@ def policy(case, mode, net, arm):
     return act
 
 
-if __name__ == "__main__":
-    for mode in ("expert", "local11", "timed11", "mixed"):
+def evaluate(modes):
+    for mode in modes:
         net, meta = load("local11" if mode in ("mixed", "expert") else mode)
         batch("chain-"+mode, list(tasks()), sys.modules[__name__],
               lambda c: policy(c, mode, net, meta["arm"]))
+
+
+if __name__ == "__main__":
+    evaluate(("expert", "local11", "timed11", "mixed"))
